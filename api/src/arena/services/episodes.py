@@ -44,7 +44,7 @@ from arena.engine.live import (
     gym_env,
     step_json,
 )
-from arena.engine.spec import ENGINE_VERSION, SEASON, reward_weights
+from arena.engine.spec import ENGINE_VERSION, SEASON, reward_weights, season_of
 from arena.services.seeds import SeedSource
 from arena.services.unlocks import open_due, requirement
 
@@ -164,7 +164,7 @@ class EpisodeService:
         """The running episode ``row`` holds, rebuilt from its steps; or, when this release can't
         continue it as it was played, why not. Its own release replays it exactly; any other must
         rebuild the step it served to the digest it recorded."""
-        if row.season != self.season:
+        if season_of(row.season) != self.season:
             return f"from season {row.season}, whose game jackdaw {self.release} doesn't play"
         if row.played_by == self.release:
             try:

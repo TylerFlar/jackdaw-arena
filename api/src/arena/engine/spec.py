@@ -27,12 +27,20 @@ ENGINE_VERSION: str = _core.__version__
 class Season:
     """Results that compare with each other: the jackdaw releases that play the same game.
 
-    A release joins a season when every ended episode of the season replays with it to the
-    recorded final state. Deploys check this with the audit task when the engine changes."""
+    A release joins a season when the season's ended episodes replay with it to their recorded
+    final states: all of them, or, for a release that fixes a rule, all but a few on every
+    board (``arena.services.audit.MAX_SHARE``). An episode that replays exactly is one its agent
+    would have played the same way under the new release, so it stays; the reconcile task
+    voids the others and gives them back to their agents' budgets. Deploys audit when the
+    engine or the season changes, before the new version takes traffic, and reconcile after.
+
+    ``merged`` are seasons folded into this one: reconcile moves their episodes and budgets
+    here, and until it has, an episode of theirs counts as this season's."""
 
     key: str  # stored on every episode
     label: str
     engines: tuple[str, ...]
+    merged: tuple[str, ...] = ()
 
 
 SEASONS: dict[str, Season] = {
@@ -54,24 +62,34 @@ SEASONS: dict[str, Season] = {
             "0.4.0",
             "0.4.1",
             "1.0.0",
+            # A joker Ceremonial Dagger or Madness slices gives back its hand size before the
+            # round's deal (TylerFlar/jackdaw-balatro#84): 4 of the agents' 4,409 episodes end
+            # differently, and are voided.
+            "1.1.0",
         ),
+        # Arena 1.1.0 started a season "1.1.0" for jackdaw 1.1.0; it rejoined season 1.
+        merged=("1.1.0",),
     ),
-    # jackdaw 1.1.0: a joker Ceremonial Dagger or Madness slices gives back its hand size
-    # before the round's deal (TylerFlar/jackdaw-balatro#84).
-    "1.1.0": Season("1.1.0", "Season 2", ("1.1.0",)),
 }
-SEASON: str = "1.1.0"
+SEASON: str = "0.2.0"
 
 if ENGINE_VERSION not in SEASONS[SEASON].engines:
     raise ImportError(
         f"jackdaw {ENGINE_VERSION} isn't one of season {SEASON}'s releases "
-        f"{SEASONS[SEASON].engines}. A release that plays the same game joins it in "
-        "arena.engine.spec.SEASONS; one that changes the game starts a new season."
+        f"{SEASONS[SEASON].engines}. A release whose audit passes joins it in "
+        "arena.engine.spec.SEASONS; one that changes the game more starts a new season."
     )
+
+
+def season_of(key: str) -> str:
+    """The season an episode recorded as ``key`` belongs to: ``key``, or the season it was
+    merged into."""
+    return next((s.key for s in SEASONS.values() if key in s.merged), key)
 
 
 def replayable(season: str) -> bool:
     """Whether the running engine replays this season's episodes exactly."""
+    season = season_of(season)
     return season in SEASONS and ENGINE_VERSION in SEASONS[season].engines
 
 

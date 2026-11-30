@@ -1,5 +1,5 @@
 """Lambda events that aren't HTTP requests: migrations (and the unlocks they make due), the janitor,
-house runs, keep-warm pings and deploy health checks.
+house runs, keep-warm pings, deploy health checks, and the audit and reconcile a release runs.
 
 The Lambda Web Adapter forwards non-HTTP invocations (EventBridge Scheduler, ``aws lambda
 invoke``) to ``POST /events``. It sets ``x-amzn-request-context`` on every request, replacing
@@ -52,7 +52,7 @@ def events(event: Event, request: Request) -> dict[str, Any]:
         # A deploy invokes a newly published version with this before moving traffic to it.
         with state.engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        return {"ok": True, "build": settings.build, "engine": ENGINE_VERSION}
+        return {"ok": True, "build": settings.build, "engine": ENGINE_VERSION, "season": SEASON}
     if settings.role == "api":
         raise HTTPException(403, f"the api function doesn't run {event.task!r}")
     params = event.model_extra or {}
@@ -64,11 +64,16 @@ def events(event: Event, request: Request) -> dict[str, Any]:
         # Open what the wins so far have earned: after a migration adds tracks, say. Best effort,
         # so a lost race can't stop a deploy: the janitor tries again.
         unlocked = state.episodes.unlock()
-        return {"ok": True, "applied": applied, "unlocked": unlocked, "engine": ENGINE_VERSION}
+        return {"ok": True, "applied": applied, "unlocked": unlocked, "engine": ENGINE_VERSION,
+                "season": SEASON}  # fmt: skip
     if event.task == "audit":
         from arena.services.audit import audit
 
         return audit(state.engine, str(params.get("season", SEASON)))
+    if event.task == "reconcile":
+        from arena.services.reconcile import reconcile
+
+        return reconcile(state.engine, SEASON)
     if event.task == "janitor":
         done: dict[str, Any] = {"ok": True, **state.episodes.janitor(settings.idle_timeout_s)}
         if settings.baselines_s > 0:

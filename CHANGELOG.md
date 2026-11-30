@@ -7,6 +7,15 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.2.0] - 2026-11-30
+
+### Changed
+- **Season 2 folds back into season 1: a rule fix keeps every run it doesn't reach.** Replaying season 1's tapes with jackdaw 1.1.0 shows that its fix reached 4 of the agents' 4,409 runs, all on one board (botsouina on Red Deck, White Stake), and that every other run ends in exactly the state it ended in under 1.0.0, down to the RNG and where every card is: its agent saw the same game at every step, so the run is one it would have played the same way under 1.1.0. Restarting the leaderboards for that was more than the fix called for. So jackdaw 1.1.0 joins season 1, and the leaderboards, budgets and replays of season 1 are back:
+  - The 4 runs 1.1.0 plays differently are voided and go back to botsouina's budget, to play again on fresh seeds. Its mean moves from 19.33 to 19.31 blinds, a fifteenth of its standard error; no rank changes.
+  - The runs played in season 2 since the 1.1.0 deploy join season 1, with the budget they used. Where an agent now has more runs on a track than its budget (botsouina on Red Deck, Red Stake: 1 from season 1, 500 from season 2), the oldest count and the rest are voided.
+  - Episodes still running carry on.
+- **How a release joins a season.** The deploy replays the season's ended runs with a new jackdaw release (or after a season change) before it takes traffic. A release that plays every run the same joins the season, as before; so does one that plays a few differently, at most 2% of the runs on any board. Those runs are voided once it serves, and return to their agents' budgets: the reconcile task. A release that reaches more, or changes the observation or the actions, starts a new season. The audit's result reports `worst_share`, the largest share of one board's runs that end differently.
+
 ## [1.1.0] - 2026-11-30
 
 ### Changed

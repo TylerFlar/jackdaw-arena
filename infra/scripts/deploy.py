@@ -13,19 +13,23 @@ Every step is safe to rerun, and nothing visitors see changes until step 5:
             already has that tag)
   2. web    pnpm build
   3. tasks  point arena-tasks at the image and run the migrations (expand/contract: the live
-            version keeps working with the new schema). When the jackdaw release changes,
-            replay the season's ended episodes with it (the audit)
+            version keeps working with the new schema). When the jackdaw release or the season
+            changes, replay the season's ended episodes with it (the audit): it stops the
+            release if, on any board, more than a few of them end differently
   4. api    point arena-api at the image, publish a version, health-check that version against
             the database
-  5. live   move the "live" alias (behind the Function URL) to the new version
+  5. live   move the "live" alias (behind the Function URL) to the new version; when the audit
+            ran, reconcile the season with it (merge, void what the release plays differently
+            and what's past a budget; see arena.services.reconcile)
   6. site   upload web/dist: hashed assets first (immutable), then index.html (no-cache), and
             invalidate the unhashed files
   7. smoke  check the site serves the new build through CloudFront; if not, move "live" back
 
-When a step from 3 on fails (an audit that finds an episode ending differently, too), arena-tasks
-goes back to its previous image and the release stops. arena-tasks runs the idle janitor, which
-must play the release the API serves: another release would void the idle episodes it can't
-carry on, which the API's release would score. --rollback moves arena-tasks back with the API.
+When a step from 3 on fails (an audit that finds too many episodes ending differently, too),
+arena-tasks goes back to its previous image and the release stops. arena-tasks runs the idle
+janitor, which must play the release the API serves: another release would void the idle
+episodes it can't carry on, which the API's release would score. --rollback moves arena-tasks
+back with the API.
 
 Configuration: the environment, with the names of Terraform's github_variables output (that's
 how GitHub Actions passes them), falling back to `terraform output` for any that are unset:
@@ -190,29 +194,35 @@ def build_web() -> Path:
     return dist
 
 
-def release_api(aws: Aws, cfg: dict[str, str], image_uri: str, sha: str) -> tuple[str, str, str]:
+def release_api(
+    aws: Aws, cfg: dict[str, str], image_uri: str, sha: str
+) -> tuple[str, str, str, bool]:
     """Migrate, audit, publish and health-check; return (new version, previous live version,
-    the tasks function's previous image). If any of it fails, the tasks function goes back to
-    its previous image."""
+    the tasks function's previous image, whether the audit ran). If any of it fails, the tasks
+    function goes back to its previous image."""
     api, tasks = cfg["API_FUNCTION"], cfg["TASKS_FUNCTION"]
     try:
-        live_engine = aws.invoke(api, {"task": "health"}, qualifier=ALIAS).get("engine")
+        live = aws.invoke(api, {"task": "health"}, qualifier=ALIAS)
     except DeployError:
-        live_engine = None  # an unhealthy live version: audit, and still allow the fix out
+        live = {}  # an unhealthy live version: audit, and still allow the fix out
     previous_image = aws.lam.get_function(FunctionName=tasks)["Code"]["ImageUri"]
     aws.update_code(tasks, image_uri)
     try:
         migrated = aws.invoke(tasks, {"task": "migrate"})
         log(f"migrations applied: {migrated['applied'] or 'none pending'}")
-        if migrated.get("engine") != live_engine:
-            log(f"jackdaw {live_engine or '(unknown)'} -> {migrated.get('engine')}: auditing")
+        was = (live.get("engine"), live.get("season"))
+        now = (migrated.get("engine"), migrated.get("season"))
+        audited = was != now
+        if audited:
+            log(f"jackdaw, season {was} -> {now}: auditing")
             try:
                 result = aws.invoke(tasks, {"task": "audit"})
             except DeployError:
-                log("audit failed")
+                log("audit failed: on some board, more episodes end differently than a fix may")
                 raise
-            log(f"audit passed: all {result['checked']} ended episodes of season "
-                f"{result['season']} replay to their recorded final state")  # fmt: skip
+            log(f"audit passed: {result['checked'] - result['failed']} of {result['checked']} "
+                f"ended episodes of season {result['season']} replay to their recorded final "
+                f"state; reconcile voids the {result['failed']} others")  # fmt: skip
 
         aws.update_code(api, image_uri)
         version = aws.lam.publish_version(FunctionName=api, Description=sha)["Version"]
@@ -226,7 +236,7 @@ def release_api(aws: Aws, cfg: dict[str, str], image_uri: str, sha: str) -> tupl
         log("putting the tasks function back on its previous image")
         aws.update_code(tasks, previous_image)
         raise
-    return version, previous, previous_image
+    return version, previous, previous_image, audited
 
 
 def move_alias(aws: Aws, function: str, version: str) -> None:
@@ -340,8 +350,13 @@ def main() -> int:
         log(f"releasing {sha}")
         image_uri = image(aws, cfg["ECR_REPOSITORY"], sha)
         dist = build_web()
-        version, previous, tasks_image = release_api(aws, cfg, image_uri, sha)
+        version, previous, tasks_image, audited = release_api(aws, cfg, image_uri, sha)
         move_alias(aws, cfg["API_FUNCTION"], version)
+        if audited:
+            # The new version serves now; a failure here leaves it live, and the task reruns.
+            done = aws.invoke(cfg["TASKS_FUNCTION"], {"task": "reconcile"})
+            log(f"reconciled season {done['season']}: merged {done['merged']}, voided "
+                f"{done['voided']}")  # fmt: skip
         aws.invoke(cfg["API_FUNCTION"], {"task": "warm"}, qualifier=ALIAS)
         upload_site(aws, cfg, dist, sha)
         try:
