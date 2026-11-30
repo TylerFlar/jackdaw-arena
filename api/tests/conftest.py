@@ -88,7 +88,7 @@ def clock() -> FakeClock:
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings(env="test", public_url="http://testserver", cache_size=64)
+    return Settings(env="test", public_url="http://testserver", cache_size=64, baselines_s=0)
 
 
 @pytest.fixture

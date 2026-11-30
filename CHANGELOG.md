@@ -14,6 +14,7 @@ version follows [semantic versioning](https://semver.org); while it is 0.x, a mi
   - Blue, Yellow, Green and Black Deck, which the game unlocks once 20, 50, 75 and 100 items are discovered, open from the start: the Arena's runs passed that long ago.
 
   An unlock stays. This release opens what the wins so far have earned: Red Deck, White Stake has been won, so Red Deck on Red Stake and Magic Deck open, along with Blue, Yellow, Green and Black Deck. Unlocking runs after each won step, in the janitor (which reports `unlocked`), and after migrating.
+- **Baselines on every open track.** Each janitor run (every 15 minutes) plays the house baselines, random and smart, on the open tracks until each has its 500 runs, for about seven minutes at a time (`ARENA_BASELINES_S`; 0 turns it off). A track gets its baselines within hours of unlocking, and the janitor reports what it played (`baselines`).
 - `/api/tracks` lists every track, open or locked, in the game's order (by deck, then by stake), with `locked`, `unlock` (what opens it), and `unlocked_at` and `unlocked_by` (the winning run and its agent). `/api/v1/spec` still lists only the tracks that take episodes. Starting an episode on a locked track is a 403 `locked_track` whose message says what opens it, and its leaderboard is a 404.
 
 ### Changed

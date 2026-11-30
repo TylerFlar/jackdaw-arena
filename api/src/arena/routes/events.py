@@ -70,7 +70,13 @@ def events(event: Event, request: Request) -> dict[str, Any]:
 
         return audit(state.engine, str(params.get("season", SEASON)))
     if event.task == "janitor":
-        return {"ok": True, **state.episodes.janitor(settings.idle_timeout_s)}
+        done: dict[str, Any] = {"ok": True, **state.episodes.janitor(settings.idle_timeout_s)}
+        if settings.baselines_s > 0:
+            # Then the baselines a track that unlocked lacks, a few minutes at a time.
+            from arena.house import top_up
+
+            done["baselines"] = top_up(state.episodes, settings.baselines_s)
+        return done
     if event.task == "house":
         from arena.house import run_house
 

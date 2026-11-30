@@ -5,11 +5,12 @@ from __future__ import annotations
 import json
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from arena.db.migrate import _INDEX, migrate, migrations, statements
 from arena.engine.spec import ENGINE_VERSION
-from arena.house import run_house
+from arena.house import run_house, top_up
 from arena.services.seeds import FixedSeeds
 
 
@@ -21,6 +22,34 @@ def test_house_baselines_play_verified_episodes(app):
     smart = run_house(service, "smart", episodes=4, batch=4)
     assert smart["episodes"] == 4 and smart["verified"]
     assert smart["agent"] == "house-smart"
+
+
+def test_the_janitor_tops_up_the_baselines_on_the_open_tracks(make_app, engine, settings):
+    """Each janitor run plays the house baselines on the open tracks until each has its budget,
+    and starts no batch once its time is up."""
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE tracks SET episodes_per_agent = 3"))
+    try:
+        app = make_app(settings=settings.model_copy(update={"baselines_s": 120}))
+        assert top_up(app.state.episodes, seconds=0) == {}  # out of time before the first batch
+        with TestClient(app) as client:
+            # The janitor opens the decks open from the start, then plays their baselines too.
+            first = client.post("/events", json={"task": "janitor"}).json()
+            assert first["unlocked"] == 4
+            assert first["baselines"] == {
+                f"{t}/{p}": 3
+                for t in ("red-1", "blue-1", "yellow-1", "green-1", "black-1")
+                for p in ("random", "smart")
+            }
+            board = client.get("/api/leaderboard", params={"track": "blue-1"}).json()
+            assert {r["agent"]["slug"]: r["stats"]["n"] for r in board["house"]} == {
+                "house-random": 3,
+                "house-smart": 3,
+            }
+            assert client.post("/events", json={"task": "janitor"}).json()["baselines"] == {}
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE tracks SET episodes_per_agent = 500"))
 
 
 def test_house_agents_appear_in_their_own_section(client):
