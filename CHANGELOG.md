@@ -6,6 +6,18 @@ version follows [semantic versioning](https://semver.org); while it is 0.x, a mi
 
 ## Unreleased
 
+## [0.3.2] - 2026-11-29
+
+### Changed
+- The engine is jackdaw 0.4.1: the same game as 0.4.0, with the same observations and action tables, so running episodes carry on through the deploy. It joins season 1, whose ended episodes all replay with it to their recorded final states, so the leaderboard and the budgets carry on; new episodes record 0.4.1 as their release. What changes is the player view the Arena serves, in two places where the game shows more than it did:
+  - **A face-down card the player saw shows.** A Tarot that changes cards (Strength, the suit and enhancement Tarots, Death) turns each one over and back while it works, as Sigil and Ouija do the whole hand, so a face-down card shows its face to the player. The view now shows it with every field, still `face_down`, while it stays in the hand, and the deck view counts it as seen (jackdaw-balatro#75).
+  - **The deck view gives a Stone Card's suit**, as the game's deck view rows do; its rank stays hidden (jackdaw-balatro#76).
+
+  jackdaw 0.4.0's `view_game()` can't build a view in which a Tarot turned a face-down card over: install 0.4.1. `view_game()` now warns when the installed jackdaw is older than the Arena's release.
+
+### Added
+- **`view_game(fill=...)`**, on `ArenaEnv` and the `evaluate(..., view=True)` handles: an agent with its own idea of the face-down cards sets them, by their ids in the view, to the deck view entries it gives, checked against the view, and the games after keep them. The game's `hidden_cards` lists each face-down card with what it can be. It needs jackdaw 0.4.1 (jackdaw-balatro#77). With 0.4.1 the game also keeps a face-down card's stand-in where the player moved it (jackdaw-balatro#74).
+
 ## [0.3.1] - 2026-11-28
 
 ### Fixed

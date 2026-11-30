@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -34,16 +34,16 @@ class Handle:
     spec: Spec | None = field(default=None, repr=False)
     _view_game: ViewGame | None = field(default=None, repr=False)
 
-    def view_game(self) -> Any:
+    def view_game(self, fill: Mapping[int, Mapping[str, Any]] | None = None) -> Any:
         """The episode as its ``view`` shows it, as a jackdaw ``Game`` to plan on, kept across
-        the episode with the actions chosen for it (as ``ArenaEnv.view_game()``). Needs
-        ``evaluate(..., view=True)`` and jackdaw, best the Arena's release; choose factored
-        actions."""
+        the episode with the actions chosen for it (as ``ArenaEnv.view_game()``, ``fill``
+        too). Needs ``evaluate(..., view=True)`` and jackdaw, best the Arena's release; choose
+        factored actions."""
         if self.view is None:
             raise RuntimeError("view_game() needs the episode's view: evaluate(..., view=True)")
         if self._view_game is None:
             self._view_game = ViewGame(self.spec)
-        return self._view_game.game(self.view)
+        return self._view_game.game(self.view, fill)
 
 
 @dataclass(frozen=True)
