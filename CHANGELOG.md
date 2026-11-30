@@ -6,6 +6,8 @@ version follows [semantic versioning](https://semver.org); while it is 0.x, a mi
 
 ## Unreleased
 
+## [0.3.2] - 2026-11-29
+
 ### Changed
 - The engine is jackdaw 0.4.1: the same game as 0.4.0, with the same observations and action tables, so running episodes carry on through the deploy. It joins season 1, whose ended episodes all replay with it to their recorded final states, so the leaderboard and the budgets carry on; new episodes record 0.4.1 as their release. What changes is the player view the Arena serves, in two places where the game shows more than it did:
   - **A face-down card the player saw shows.** A Tarot that changes cards (Strength, the suit and enhancement Tarots, Death) turns each one over and back while it works, as Sigil and Ouija do the whole hand, so a face-down card shows its face to the player. The view now shows it with every field, still `face_down`, while it stays in the hand, and the deck view counts it as seen (jackdaw-balatro#75).
