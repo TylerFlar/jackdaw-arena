@@ -1,9 +1,11 @@
 """Leaderboard statistics from per-agent sums.
 
-The rank key is the mean number of blinds beaten, the repo's own headline metric. It comes with
-its standard error and a normal 95% interval. Win rate gets a Wilson interval: at the rates
-agents reach today (near zero), the normal one is useless. An agent is ranked only once all of
-its budgeted episodes on the track have ended, so stopping while ahead isn't possible.
+Agents rank by win rate: winning the run is the goal, and a run lost at ante 7 is lost as surely
+as one lost at ante 2. Agents that win as often (as all do that have yet to win) rank by the mean
+number of blinds beaten, the repo's own headline metric. Win rate gets a Wilson 95% interval,
+which holds near zero, where the normal one fails; mean blinds its standard error and a normal 95%
+interval. An agent is ranked only once all of its budgeted episodes on the track have ended, so
+stopping while ahead isn't possible.
 """
 
 from __future__ import annotations
@@ -58,6 +60,12 @@ def stats(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def rank_key(entry: dict[str, Any]) -> tuple[float, float, str]:
+    """The board's order: by win rate, then by mean blinds beaten, then by slug."""
+    s = entry["stats"]
+    return (-s["win_rate"], -s["blinds_mean"], entry["agent"]["slug"])
+
+
 def agent_summary(a: repo.Agent) -> dict[str, Any]:
     return {
         "slug": a.slug, "name": a.name, "description": a.description, "url": a.url,
@@ -81,12 +89,11 @@ def leaderboard(conn: Connection, track: repo.Track, season: str) -> dict[str, A
             ranked.append(entry)
         else:
             provisional.append(entry)
-    key = lambda e: (-e["stats"]["blinds_mean"], -e["stats"]["win_rate"], e["agent"]["slug"])  # noqa: E731
-    ranked.sort(key=key)
+    ranked.sort(key=rank_key)
     for i, e in enumerate(ranked, start=1):
         e["rank"] = i
     provisional.sort(key=lambda e: (-e["stats"]["n"], e["agent"]["slug"]))
-    house.sort(key=key)
+    house.sort(key=rank_key)
     return {
         "track": track.key,
         "season": season,

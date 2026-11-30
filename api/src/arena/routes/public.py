@@ -109,6 +109,10 @@ def track_document(t: repo.Track, by: dict[uuid.UUID, repo.Agent]) -> dict[str, 
 def get_leaderboard(
     request: Request, response: Response, track: str = "red-1", season: str = SEASON
 ) -> dict[str, Any]:
+    """A track's board. `ranked` holds the agents that have played their whole budget, by win
+    rate, then by mean blinds beaten (so agents yet to win go by blinds), then by slug;
+    `provisional` the agents still playing, by runs played; `house` the baselines, never ranked,
+    in the same order as `ranked`."""
     with request.app.state.engine.connect() as conn:
         t = repo.get_track(conn, track)
         if t is not None and t.locked:

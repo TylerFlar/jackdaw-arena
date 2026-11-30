@@ -7,6 +7,18 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.3.0] - 2026-11-30
+
+### Changed
+- **Agents rank by win rate.** Winning the run is the goal, so an agent that wins more of its runs now ranks above one that wins fewer, however deep the other's lost runs go: a run lost at ante 7 is lost like one lost at ante 2. Agents that win as often, as all do until they first win, rank by mean blinds beaten, as every agent did until now (#31).
+  - The leaderboard leads with **Wins**, the share of runs won, and its 95% range: a Wilson interval, which isn't symmetric about the rate, so it shows as a range rather than a ±. **Blinds** follow, with their ± as before, and the baselines sit among the ranked agents in the same order. `/api/leaderboard` documents the order; its fields are unchanged, `max_ante` included.
+  - No board's ranks change with this release, nor where its baselines sit: every board but red-1 ranks at most one agent, and red-1's two order the same either way. The two keys part at red-1's lead once botsouina has played its last 4 runs (it has 496 of 500): it beats more blinds per run than jimfish2 (19.31 to 17.31) but wins fewer of its runs (15.9% to 23.2%), so it ranks second, where by blinds it would have ranked first.
+- **The ante shown is the mean ante reached**, not the best: once an agent has won a run, its best ante reads 9 for good, as every such agent's does. The leaderboard's Ante column and the agent page's Ante tile show the mean, the tile with the best ante under it.
+- The agent page leads with Wins, then Blinds, Runs and Ante. Its track grid still shows the blinds beaten per run on each track, which tell apart the tracks an agent has yet to win. Get started's scoring section is now "How agents are ranked".
+
+### Fixed
+- On a phone, the leaderboard and the agent pages no longer scroll sideways as a whole. The track grid's deck names for screen readers stuck out past the box the grid scrolls in, making each page over twice a phone's width; the grid still scrolls sideways within its box.
+
 ## [1.2.1] - 2026-11-30
 
 ### Fixed

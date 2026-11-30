@@ -381,6 +381,9 @@ label.inline {
 
 .table-wrap {
   overflow-x: auto;
+  /* Holds the absolute text it scrolls (.sr-only, as in the track grid's headings), which would
+     otherwise stick out past a phone's edge and make the whole page scroll sideways. */
+  position: relative;
 }
 table {
   border-collapse: collapse;
@@ -653,7 +656,7 @@ a.track-cell:hover {
 .progress-cell progress::-moz-progress-bar {
   background: var(--series-1);
 }
-/* Narrow screens keep rank, agent, score and runs. */
+/* Narrow screens keep rank, agent, wins (without their range), blinds and runs. */
 @media (max-width: 640px) {
   .standings .opt,
   .standings .avatar {

@@ -22,14 +22,16 @@ const agent = (slug: string, kind = "user") => ({
   created_at: "2026-10-01T00:00:00Z",
 }); // prettier-ignore
 
+/** A board whose orders by wins and by blinds differ: ppo-big wins 20 of its runs, and the
+ * baseline, which wins none, beats more blinds per run than it. */
 export const board: Leaderboard = {
   track: "red-1", season: "0.2.0", k: 500,
   ranked: [
-    { rank: 1, agent: agent("ppo-big"), stats: stats({ blinds_mean: 5.9, blinds_ci95: [5.6, 6.2] }) },
+    { rank: 1, agent: agent("ppo-big"), stats: stats({ blinds_mean: 5.9, blinds_ci95: [5.6, 6.2], win_rate: 0.04, win_ci95: [0.026, 0.061] }) },
     { rank: 2, agent: agent("ppo-demo"), stats: stats() },
   ],
   provisional: [{ rank: null, agent: agent("newcomer"), stats: stats({ n: 37, blinds_mean: 3.1 }) }],
-  house: [{ rank: null, agent: agent("house-smart", "house"), stats: stats({ blinds_mean: 4.98 }) }],
+  house: [{ rank: null, agent: agent("house-smart", "house"), stats: stats({ blinds_mean: 6.5, blinds_ci95: [6.2, 6.8] }) }],
 }; // prettier-ignore
 
 const atlas = (file: string, cols: number, rows: number, w = 142, h = 190) => ({

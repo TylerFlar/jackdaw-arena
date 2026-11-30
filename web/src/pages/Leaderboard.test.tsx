@@ -8,18 +8,29 @@ import { LeaderboardPage } from "./Leaderboard";
 const routes = [{ path: "/", element: <LeaderboardPage /> }];
 
 describe("leaderboard", () => {
-  it("ranks agents by score, with the baselines among them unranked", async () => {
+  it("ranks agents by wins, then by blinds, with the baselines among them unranked", async () => {
     renderAt("/", routes);
     const standings = await screen.findByRole("region", { name: "Standings" });
-    const [, finished] = within(standings).getAllByRole("rowgroup");
+    const [head, finished] = within(standings).getAllByRole("rowgroup");
+    expect(within(head!).getAllByRole("columnheader").map((h) => h.firstChild?.textContent?.trim())).toEqual([
+      "Rank", "Agent", "Wins", "Blinds", "Runs", "Ante", "Last played",
+    ]); // prettier-ignore
     const rows = within(finished!).getAllByRole<HTMLTableRowElement>("row");
+    // The baseline beats more blinds than ppo-big, which wins more: wins come first.
     expect(rows.map((r) => within(r).getAllByRole("link")[0]!.textContent)).toEqual(["PPO-BIG", "HOUSE-SMART", "PPO-DEMO"]);
     expect(rows.map((r) => r.cells[0]!.textContent)).toEqual(["1", "–", "2"]);
     expect(within(rows[1]!).getByText("Baseline")).toBeInTheDocument();
-    // The score, and its 95% margin of error: half the interval.
-    expect(within(rows[0]!).getByText("5.90")).toBeInTheDocument();
-    expect(within(rows[0]!).getByText("±0.30")).toBeInTheDocument();
-    expect(rows[0]!.cells[2]).toHaveAttribute("title", "95% range 5.60 – 6.20, 500 runs");
+    // The win rate, and its 95% range: a Wilson interval, not symmetric about it.
+    const [, , wins, blinds, , ante] = rows[0]!.cells;
+    expect(wins).toHaveTextContent("4.0% (2.6–6.1)");
+    expect(wins).toHaveAttribute("title", "95% range 2.6% – 6.1%, 20 of 500 runs won");
+    expect(rows[2]!.cells[2]).toHaveTextContent(/^0%$/); // no range for an agent yet to win
+    // The blinds, and their 95% margin of error: half the interval.
+    expect(within(blinds!).getByText("5.90")).toBeInTheDocument();
+    expect(within(blinds!).getByText("±0.30")).toBeInTheDocument();
+    expect(blinds).toHaveAttribute("title", "95% range 5.60 – 6.20, 500 runs");
+    // The ante is the average reached, not the best.
+    expect(ante).toHaveTextContent(/^2\.08$/);
   });
 
   it("lists agents still playing under In progress, with how far they've got", async () => {
@@ -30,9 +41,9 @@ describe("leaderboard", () => {
     expect(within(rows[1]!).getByRole("progressbar", { name: "37 of 500 runs" })).toHaveAttribute("value", "37");
   });
 
-  it("explains the score", async () => {
+  it("explains the ranking", async () => {
     renderAt("/", routes);
-    const help = await screen.findByRole("link", { name: /How scores work/ });
+    const help = await screen.findByRole("link", { name: /How ranking works/ });
     expect(help).toHaveAttribute("href", "/docs#scoring");
   });
 
