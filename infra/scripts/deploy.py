@@ -18,9 +18,9 @@ Every step is safe to rerun, and nothing visitors see changes until step 5:
             release if, on any board, more than a few of them end differently
   4. api    point arena-api at the image, publish a version, health-check that version against
             the database
-  5. live   move the "live" alias (behind the Function URL) to the new version; when the audit
-            ran, reconcile the season with it (merge, void what the release plays differently
-            and what's past a budget; see arena.services.reconcile)
+  5. live   move the "live" alias (behind the Function URL) to the new version, and reconcile
+            the season with it (merge; when the audit ran, void what the release plays
+            differently; keep every board within its budget; see arena.services.reconcile)
   6. site   upload web/dist: hashed assets first (immutable), then index.html (no-cache), and
             invalidate the unhashed files
   7. smoke  check the site serves the new build through CloudFront; if not, move "live" back
@@ -352,11 +352,11 @@ def main() -> int:
         dist = build_web()
         version, previous, tasks_image, audited = release_api(aws, cfg, image_uri, sha)
         move_alias(aws, cfg["API_FUNCTION"], version)
-        if audited:
-            # The new version serves now; a failure here leaves it live, and the task reruns.
-            done = aws.invoke(cfg["TASKS_FUNCTION"], {"task": "reconcile"})
-            log(f"reconciled season {done['season']}: merged {done['merged']}, voided "
-                f"{done['voided']}")  # fmt: skip
+        # The new version serves now; a failure here leaves it live, and the task reruns. It
+        # replays the season only when the audit ran; the merge and the budgets, every time.
+        done = aws.invoke(cfg["TASKS_FUNCTION"], {"task": "reconcile", "replay": audited})
+        log(f"reconciled season {done['season']}: merged {done['merged']}, voided "
+            f"{done['voided']}, restored {done['restored']}")  # fmt: skip
         aws.invoke(cfg["API_FUNCTION"], {"task": "warm"}, qualifier=ALIAS)
         upload_site(aws, cfg, dist, sha)
         try:

@@ -650,10 +650,12 @@ def void_ended(conn: Connection, row: EpisodeRow, why: str) -> bool:
     if it wasn't ended (voided already)."""
     voided = conn.execute(
         text(
-            "UPDATE episodes SET status = 'void', engine_error = :why "
+            # Any message it held stays after the reason, for ``unvoid`` to put back.
+            "UPDATE episodes SET status = 'void', engine_error = CASE WHEN engine_error IS NULL "
+            "THEN :why ELSE :why || ' | ' || engine_error END "
             "WHERE id = :id AND status = 'ended'"
         ),
-        {"why": why[:500], "id": row.id},
+        {"why": why, "id": row.id},
     ).rowcount
     if voided:
         conn.execute(
@@ -730,17 +732,43 @@ def move_quota(
     return True
 
 
-def season_counted(conn: Connection, season: str) -> list[tuple[uuid.UUID, uuid.UUID, str, str]]:
-    """The season's episodes that count against a budget (running or ended), as ``(id,
-    agent_id, track, status)``, oldest first on each board."""
+def season_counted(
+    conn: Connection, season: str, voided_as: str
+) -> list[tuple[uuid.UUID, uuid.UUID, str, str]]:
+    """The season's episodes that count against a budget (running or ended), and those voided
+    with ``voided_as`` (past a budget), as ``(id, agent_id, track, status)``, oldest first."""
     rows = conn.execute(
         text(
             "SELECT id, agent_id, track, status FROM episodes WHERE season = :s "
-            "AND status IN ('running', 'ended') ORDER BY created_at, id"
+            "AND (status IN ('running', 'ended') OR (status = 'void' AND "
+            "(engine_error = :why OR engine_error LIKE :held))) ORDER BY created_at, id"
         ),
-        {"s": season},
+        {"s": season, "why": voided_as, "held": f"{voided_as} | %"},
     )
     return [(i, a, t, s) for i, a, t, s in rows]
+
+
+def unvoid(conn: Connection, row: EpisodeRow, voided_as: str) -> bool:
+    """Undo ``void_ended`` for an episode voided with ``voided_as``: it's ended again, and
+    counts against its agent's budget. False if it isn't such an episode."""
+    back = conn.execute(
+        text(
+            "UPDATE episodes SET status = 'ended', "
+            "engine_error = NULLIF(substr(engine_error, :cut), '') "
+            "WHERE id = :id AND status = 'void' "
+            "AND (engine_error = :why OR engine_error LIKE :held)"
+        ),
+        {"id": row.id, "why": voided_as, "held": f"{voided_as} | %", "cut": len(voided_as) + 4},
+    ).rowcount
+    if back:
+        conn.execute(
+            text(
+                "UPDATE quotas SET used = used + 1 WHERE agent_id = :a AND track = :tr "
+                "AND season = :s"
+            ),
+            {"a": row.agent_id, "tr": row.track, "s": row.season},
+        )
+    return bool(back)
 
 
 def running_of(conn: Connection, agent_id: uuid.UUID) -> list[EpisodeRow]:

@@ -7,6 +7,13 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.2.1] - 2026-11-30
+
+### Fixed
+- **The retired Red Deck player-view track's season-1 runs are back.** 1.2.0's reconcile kept each board within its budget, but took a retired track (red-1-pv, which takes no runs) to have a budget of none, and voided its runs: their pages and tapes went missing. Retired tracks have no budget to keep now, and a run voided as past a budget that is within it after all is restored. The open tracks' boards were reconciled as intended: 13 of season 1's 23,091 runs end differently with jackdaw 1.1.0 (botsouina's 4 on Red Deck, White Stake; the other 9 are the house baselines' or on the retired track), and were voided; season 2's runs joined season 1, the newest past each budget voided.
+- Voiding a run keeps the operators' note it held, so a restored run gets it back.
+- Every deploy reconciles the season (merges and budgets), replaying it only when the engine or the season changes.
+
 ## [1.2.0] - 2026-11-30
 
 ### Changed
