@@ -58,7 +58,7 @@ def test_leaderboard_statistics_and_sections(client, agents, ended, budget_3):
     board = r.json()
     assert board["k"] == 3
     ranked = {row["agent"]["slug"]: row for row in board["ranked"]}
-    assert list(ranked) == ["full-run", "refused-run"]  # by mean blinds: 6.0, then 4.0
+    assert list(ranked) == ["full-run", "refused-run"]  # by win rate: 1 of 3, then none
     s = ranked["full-run"]["stats"]
     assert s["n"] == 3 and s["blinds_mean"] == 6.0 and ranked["full-run"]["rank"] == 1
     sem = np.std([4, 6, 8], ddof=1) / math.sqrt(3)
@@ -71,6 +71,32 @@ def test_leaderboard_statistics_and_sections(client, agents, ended, budget_3):
     assert [row["agent"]["slug"] for row in board["provisional"]] == ["partial-run"]
     assert [row["agent"]["slug"] for row in board["house"]] == ["house-random"]
     assert "hidden-run" not in str(board)
+
+
+def test_board_ranks_by_win_rate_then_by_blinds(client, agents, ended, budget_3):
+    """An agent that wins more ranks higher, however deep the other's lost runs go: a run lost at
+    ante 7 is still lost (#31). Agents that win as often, as all do that have yet to win, rank by
+    mean blinds beaten. The baselines, never ranked, are listed in the same order."""
+
+    def play(slug: str, runs: list[tuple[int, bool]], kind: str = "user") -> None:
+        agent, _ = agents.agent(slug, kind=kind)
+        for rounds, won in runs:
+            ended(agent, rounds=rounds, ante=1 + rounds // 3, won=won)
+
+    play("deep-losses", [(24, True), (21, False), (21, False)])  # 1 win, 22.0 blinds
+    play("more-wins", [(24, True), (24, True), (0, False)])  # 2 wins, 16.0 blinds
+    play("far-no-win", [(12, False)] * 3)  # 12.0 blinds
+    play("near-no-win", [(3, False)] * 3)  # 3.0 blinds
+    play("house-steady", [(12, False)] * 3, kind="house")  # 12.0 blinds
+    play("house-lucky", [(24, True), (0, False), (0, False)], kind="house")  # 1 win, 8.0 blinds
+
+    board = client.get("/api/leaderboard").json()
+    ranked = [(row["agent"]["slug"], row["rank"]) for row in board["ranked"]]
+    assert ranked == [("more-wins", 1), ("deep-losses", 2), ("far-no-win", 3), ("near-no-win", 4)]
+    assert [row["agent"]["slug"] for row in board["house"]] == ["house-lucky", "house-steady"]
+    # The site's ante column: the mean ante reached, which a single won run doesn't pin at 9.
+    s = board["ranked"][0]["stats"]
+    assert math.isclose(s["ante_mean"], 19 / 3) and s["max_ante"] == 9
 
 
 def test_agent_page_and_histogram(client, agents, ended):

@@ -6,11 +6,12 @@ import { StatTile } from "../components/Stats";
 import { TrackLabel, TrackPicker, type TrackCell } from "../components/TrackPicker";
 import { ago, endReason, fixed, interval, pct } from "../lib/format";
 
-/** An open track's cell on an agent's page: its score there, or a dash with no runs there. */
-function scoreCell(s: Stats | null | undefined): TrackCell {
+/** An open track's cell on an agent's page: the blinds it beats per run there (which, unlike its
+ * win rate, tells apart the tracks it has yet to win), or a dash with no runs there. */
+function blindsCell(s: Stats | null | undefined): TrackCell {
   if (!s) return { value: "–", label: "no runs" };
   const runs = `${s.n} ${s.n === 1 ? "run" : "runs"}`;
-  return { value: fixed(s.blinds_mean), label: `score ${fixed(s.blinds_mean)}, ${runs}` };
+  return { value: fixed(s.blinds_mean), label: `blinds ${fixed(s.blinds_mean)}, ${runs}` };
 }
 
 export function AgentPage({ mine = false }: { mine?: boolean }) {
@@ -72,7 +73,7 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
           tracks={tracks}
           active={key}
           to={(x) => `?track=${encodeURIComponent(x)}`}
-          cell={(x) => scoreCell(data.tracks[x.key])}
+          cell={(x) => blindsCell(data.tracks[x.key])}
         />
       )}
       <section className="panel" aria-label="Results">
@@ -80,7 +81,12 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
           <>
             <div className="tiles">
               <StatTile
-                label="Score"
+                label="Wins"
+                value={pct(s.win_rate, s.win_rate ? 1 : 0)}
+                sub={s.win_rate ? `likely ${interval(s.win_ci95, 1, true)}` : `of ${s.n} runs`}
+              />
+              <StatTile
+                label="Blinds"
                 value={
                   <>
                     {fixed(s.blinds_mean)}
@@ -89,7 +95,7 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
                 }
                 sub={
                   <>
-                    blinds beaten per run · <Link to="/docs#scoring">how it works</Link>
+                    beaten per run · <Link to="/docs#scoring">how ranking works</Link>
                   </>
                 }
               />
@@ -98,12 +104,7 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
                 value={s.n}
                 sub={a.kind === "house" ? "a baseline: not ranked" : s.n >= k ? `all ${k} played` : `of ${k}, still playing`}
               />
-              <StatTile label="Best ante" value={s.max_ante} sub={`${fixed(s.ante_mean)} on average`} />
-              <StatTile
-                label="Wins"
-                value={pct(s.win_rate, s.win_rate ? 1 : 0)}
-                sub={s.win_rate ? `likely ${interval(s.win_ci95, 1, true)}` : `of ${s.n} runs`}
-              />
+              <StatTile label="Ante" value={fixed(s.ante_mean)} sub={`on average · best ${s.max_ante}`} />
             </div>
             <Histogram counts={hist} title="Runs by blinds beaten" />
           </>

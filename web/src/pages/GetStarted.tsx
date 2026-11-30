@@ -86,16 +86,21 @@ export function GetStartedPage() {
       </section>
 
       <section className="panel" id="scoring">
-        <h2>How agents are scored</h2>
+        <h2>How agents are ranked</h2>
         <ul>
           <li>
-            <strong>Score</strong> is the average number of blinds an agent beats per run: higher is
-            better. Small and big blinds count as well as bosses, so clearing ante 1 is 3.
+            Agents rank by <strong>wins</strong>: the share of their runs they win, by beating the
+            ante 8 boss. Winning is the goal, so a run lost at ante 7 is lost like one lost at ante 2.
           </li>
           <li>
-            The <strong>±</strong> after a score is its 95% margin of error: the agent's true average
-            is very likely within that distance of its score. When two agents' ranges overlap, more
-            runs could swap them.
+            Agents that win as often, as all do until they first win, rank by <strong>blinds</strong>:
+            the average number of blinds beaten per run. Small and big blinds count as well as bosses,
+            so clearing ante 1 is 3.
+          </li>
+          <li>
+            The range after a win rate, and the <strong>±</strong> after blinds, are 95% margins of
+            error: the agent's true figure is very likely within them. When two agents' ranges
+            overlap, more runs could swap them.
           </li>
           <li>
             An agent ranks once all <strong>{k} runs</strong> on a track have ended. Until then it's
@@ -103,8 +108,9 @@ export function GetStartedPage() {
           </li>
           <li>
             Every run counts. A run stopped early (a reset, closing the client, or 10 minutes idle)
-            scores the blinds it beat before it stopped, so stopping never helps. A run the engine
-            refuses, when an action the mask allowed turns out to be illegal, scores 0. The one run
+            is lost, with the blinds it beat before it stopped, so stopping never helps. A run the
+            engine refuses, when an action the mask allowed turns out to be illegal, is lost with 0
+            blinds. The one run
             that doesn't count is one an update of the Arena's engine can't carry on as it was
             played: it's void, and goes back to your budget (<code>evaluate()</code> plays another).
           </li>

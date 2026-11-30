@@ -27,14 +27,30 @@ function serve(doc: AgentDoc) {
 }
 
 describe("agent page", () => {
-  it("shows the agent's score on each open track in the grid", async () => {
+  it("shows the agent's blinds on each open track in the grid", async () => {
     serve(page);
     renderAt("/agents/blue-only", routes);
     const nav = await screen.findByRole("navigation", { name: "Tracks" });
     expect(within(nav).getByRole("link", { name: "Red Deck, White Stake: no runs" })).toHaveTextContent("–");
-    expect(within(nav).getByRole("link", { name: "Red Deck, Red Stake: score 2.00, 1 run" })).toHaveTextContent("2.00");
-    expect(within(nav).getByRole("link", { name: "Blue Deck, White Stake: score 6.25, 37 runs" })).toHaveTextContent("6.25");
+    expect(within(nav).getByRole("link", { name: "Red Deck, Red Stake: blinds 2.00, 1 run" })).toHaveTextContent("2.00");
+    expect(within(nav).getByRole("link", { name: "Blue Deck, White Stake: blinds 6.25, 37 runs" })).toHaveTextContent("6.25");
     expect(within(nav).getByRole("link", { name: "Magic Deck, White Stake, locked" })).toBeInTheDocument();
+  });
+
+  it("leads with wins, then blinds, runs and the average ante, the best ante under it", async () => {
+    const won = stats({
+      win_rate: 0.232, win_ci95: [0.1971, 0.271], blinds_mean: 17.31, blinds_ci95: [16.7, 17.92],
+      ante_mean: 6.43, max_ante: 9,
+    }); // prettier-ignore
+    serve({ ...page, tracks: { ...page.tracks, "blue-1": won } });
+    renderAt("/agents/blue-only?track=blue-1", routes);
+    const results = await screen.findByRole("region", { name: "Results" });
+    const labels = within(results).getAllByText(/^(Wins|Blinds|Runs|Ante)$/);
+    expect(labels.map((l) => l.textContent)).toEqual(["Wins", "Blinds", "Runs", "Ante"]);
+    const tile = (label: string) => within(results).getByText(label).closest<HTMLElement>(".tile")!;
+    expect(tile("Wins")).toHaveTextContent("23.2%likely 19.7% – 27.1%");
+    expect(tile("Blinds")).toHaveTextContent("17.31 ±0.61beaten per run · how ranking works");
+    expect(tile("Ante")).toHaveTextContent("6.43on average · best 9");
   });
 
   it("says a locked track has no runs because it's locked", async () => {
