@@ -149,6 +149,8 @@ Terraform creates the resources, and `infra/scripts/deploy.py` releases code int
        --cli-read-timeout 900 --payload '{"task":"house","agent":"smart","episodes":500}' house.json
      ```
 
+     A track that unlocks later gets its baselines the same way, with its key: `"track":"blue-1"`.
+
 Function settings changed in Terraform (memory, environment) take effect at the next release, when a new version is published.
 
 ## Game art

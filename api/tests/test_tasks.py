@@ -43,8 +43,10 @@ def test_smart_baseline_reproduces_the_repo_evaluation(make_app):
 
 def test_events_run_tasks_and_refuse_http_callers(client, make_app, settings):
     assert client.post("/events", json={"task": "warm"}).json() == {"ok": True}
-    idle = {"ok": True, "ended": 0, "voided": 0}
-    assert client.post("/events", json={"task": "janitor"}).json() == idle
+    # The first run opens the decks that are open from the start (no migrate task ran here).
+    first = {"ok": True, "ended": 0, "voided": 0, "unlocked": 4}
+    assert client.post("/events", json={"task": "janitor"}).json() == first
+    idle = {"ok": True, "ended": 0, "voided": 0, "unlocked": 0}
     # Arrived through a Function URL (the adapter sets the request context): never a task.
     url_context = json.dumps({"http": {"method": "POST", "path": "/events"}})
     for ctx in (url_context, "{}", "not json"):

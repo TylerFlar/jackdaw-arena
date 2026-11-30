@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { ReactElement } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import type { Leaderboard, MeDoc, ReplayFrame, Stats } from "../api/client";
+import type { Leaderboard, MeDoc, ReplayFrame, Stats, TrackInfo } from "../api/client";
 import fixtures from "../replay/fixtures.json";
 
 export const ORIGIN = globalThis.location?.origin ?? "http://localhost:3000";
@@ -54,6 +54,30 @@ export const replayFrames: ReplayFrame[] = [...pairs.discard!, ...pairs.play!].m
   i === all.length - 1 ? { ...f, i, action: null, description: null, outcome: null } : { ...f, i },
 );
 
+const DECKS = { b_red: "Red Deck", b_blue: "Blue Deck", b_magic: "Magic Deck" };
+const STAKES = ["White Stake", "Red Stake", "Green Stake"];
+const OPEN = new Set(["red-1", "red-2", "blue-1"]);
+const FIRST: Record<string, string> = {
+  b_red: "Open from the start.",
+  b_blue: "Open from the start. The game unlocks it once 20 items are discovered, and the Arena's runs passed that long ago.",
+  b_magic: "A win with Red Deck, on any stake.",
+};
+
+/** As /api/tracks lists them, three decks on three stakes: in the game's order (by deck, then by
+ * stake), the open tracks and the locked. Red Deck, Red Stake was opened by a win. */
+export const tracks: TrackInfo[] = Object.entries(DECKS).flatMap(([back, deck]) =>
+  STAKES.map((stake, i) => {
+    const key = `${back.slice(2)}-${i + 1}`;
+    return {
+      key, name: `${deck}, ${stake}`, back, stake: i + 1, max_steps: 2000, end_on_win: true, max_free_moves: 10,
+      episodes_per_agent: 500, locked: !OPEN.has(key),
+      unlock: i === 0 ? FIRST[back]! : `A win with ${deck} on ${STAKES[i - 1]}.`,
+      unlocked_at: key === "red-2" ? "2026-11-28T00:00:00Z" : key === "blue-1" ? "2026-11-29T00:00:00Z" : null,
+      unlocked_by: key === "red-2" ? { episode: "e-won", agent: agent("ppo-big") } : null,
+    }; // prettier-ignore
+  }),
+);
+
 export const me: MeDoc = {
   user: { login: "ada", name: "Ada", avatar_url: null, is_admin: false },
   agents: [{
@@ -65,10 +89,7 @@ export const me: MeDoc = {
 
 export const handlers = [
   http.get(url("/api/version"), () => HttpResponse.json({ arena: "0.1.0", engine: "0.2.0", build: "test" })),
-  http.get(url("/api/tracks"), () =>
-    HttpResponse.json([{ key: "red-1", name: "Red Deck, White Stake", back: "b_red", stake: 1, max_steps: 2000,
-      end_on_win: true, max_free_moves: 10, episodes_per_agent: 500 }]),  // prettier-ignore
-  ),
+  http.get(url("/api/tracks"), () => HttpResponse.json(tracks)),
   http.get(url("/api/leaderboard"), () => HttpResponse.json(board)),
   http.get(url("/auth/providers"), () => HttpResponse.json([{ id: "github", name: "GitHub" }])),
   http.get(url("/auth/session"), () => HttpResponse.json({ user: null })),

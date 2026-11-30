@@ -1,5 +1,5 @@
-"""Lambda events that aren't HTTP requests: migrations, the janitor, house runs, keep-warm pings
-and deploy health checks.
+"""Lambda events that aren't HTTP requests: migrations (and the unlocks they make due), the janitor,
+house runs, keep-warm pings and deploy health checks.
 
 The Lambda Web Adapter forwards non-HTTP invocations (EventBridge Scheduler, ``aws lambda
 invoke``) to ``POST /events``. It sets ``x-amzn-request-context`` on every request, replacing
@@ -61,7 +61,10 @@ def events(event: Event, request: Request) -> dict[str, Any]:
         applied = migrate(state.engine, dsql=settings.db == "dsql")
         if settings.db == "dsql" and settings.dsql_app_role_arn:
             grant_app_role(state.engine, settings.dsql_user, settings.dsql_app_role_arn)
-        return {"ok": True, "applied": applied, "engine": ENGINE_VERSION}
+        # Open what the wins so far have earned: after a migration adds tracks, say. Best effort,
+        # so a lost race can't stop a deploy: the janitor tries again.
+        unlocked = state.episodes.unlock()
+        return {"ok": True, "applied": applied, "unlocked": unlocked, "engine": ENGINE_VERSION}
     if event.task == "audit":
         from arena.services.audit import audit
 

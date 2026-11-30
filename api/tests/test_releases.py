@@ -17,7 +17,7 @@ from arena.db import repo
 from arena.engine.live import LiveEpisode, RunSpec, gym_env, view_digest
 from arena.engine.spec import ENGINE_VERSION, SEASON
 from arena.services.episodes import EpisodeService
-from tests.conftest import bearer
+from tests.conftest import bearer, ended_voided
 from tests.test_protocol import add_track, create, play, step
 
 OTHER = "9.9.9"
@@ -199,7 +199,7 @@ def test_the_janitor_voids_what_it_cannot_continue_and_keeps_going(app, agents, 
                 {"b": struct.pack("<H", 499), "i": broken["id"]},
             )
         clock.advance(minutes=11)
-        assert app.state.episodes.janitor(idle_s=600) == {"ended": 1, "voided": 2}
+        assert ended_voided(app.state.episodes.janitor(idle_s=600)) == (1, 2)
         statuses = {
             k: row_of(engine, ep["id"])
             for k, ep in {"idle": idle, "old": old_season, "other": other, "broken": broken}.items()
@@ -277,7 +277,7 @@ def test_the_janitor_logs_an_episode_its_own_release_cant_rebuild_and_goes_on(
         deploy(
             app, failing(row_of(engine, broken["id"]).seed, RuntimeError("boom")), ENGINE_VERSION
         )
-        assert app.state.episodes.janitor(idle_s=600) == {"ended": 1, "voided": 0}
+        assert ended_voided(app.state.episodes.janitor(idle_s=600)) == (1, 0)
         assert row_of(engine, broken["id"]).status == "running"
         assert row_of(engine, idle["id"]).end_reason == "idle"
         assert "RuntimeError: boom" in caplog.text
@@ -298,10 +298,10 @@ def test_the_janitor_leaves_an_episode_whose_agent_came_back(
         for ep in (mine, theirs):  # back, after the janitor read the idle episodes
             step(client, token, (ep["id"], 1, 0))
         monkeypatch.setattr(repo, "idle_running", lambda conn, before, limit: stale[:1])
-        assert app.state.episodes.janitor(idle_s=600) == {"ended": 0, "voided": 0}
+        assert ended_voided(app.state.episodes.janitor(idle_s=600)) == (0, 0)
         deploy(app, reordered)
         monkeypatch.setattr(repo, "idle_running", lambda conn, before, limit: stale[1:])
-        assert app.state.episodes.janitor(idle_s=600) == {"ended": 0, "voided": 0}
+        assert ended_voided(app.state.episodes.janitor(idle_s=600)) == (0, 0)
         for ep in (mine, theirs):
             row = row_of(engine, ep["id"])
             assert row.status == "running" and row.t == 2

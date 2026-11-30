@@ -3249,6 +3249,12 @@
       "title": "Key",
       "type": "string"
      },
+     "locked": {
+      "default": false,
+      "description": "locked tracks take no episodes yet and have no leaderboard",
+      "title": "Locked",
+      "type": "boolean"
+     },
      "max_free_moves": {
       "anyOf": [
        {
@@ -3271,6 +3277,42 @@
      "stake": {
       "title": "Stake",
       "type": "integer"
+     },
+     "unlock": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "what opens the track, as the game unlocks its deck and stake: a win with the deck on the stake below, or the deck's own condition",
+      "title": "Unlock"
+     },
+     "unlocked_at": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "when a win opened it; null for a track open from the start",
+      "title": "Unlocked At"
+     },
+     "unlocked_by": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/UnlockedBy"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "the win that opened it, while its agent is listed"
      }
     },
     "required": [
@@ -3284,6 +3326,25 @@
      "episodes_per_agent"
     ],
     "title": "TrackInfo",
+    "type": "object"
+   },
+   "UnlockedBy": {
+    "properties": {
+     "agent": {
+      "$ref": "#/components/schemas/AgentSummary"
+     },
+     "episode": {
+      "description": "the won run that unlocked the track",
+      "format": "uuid",
+      "title": "Episode",
+      "type": "string"
+     }
+    },
+    "required": [
+     "episode",
+     "agent"
+    ],
+    "title": "UnlockedBy",
     "type": "object"
    },
    "UserInfo": {
@@ -4411,6 +4472,7 @@
   },
   "/api/tracks": {
    "get": {
+    "description": "Every deck on every stake, in the game's order (by deck, then by stake): the open tracks,\nand the locked ones with what opens them. They unlock as the game unlocks decks and stakes,\nfrom the wins of the agents on the boards.",
     "operationId": "tracks_api_tracks_get",
     "responses": {
      "200": {

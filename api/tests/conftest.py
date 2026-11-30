@@ -71,8 +71,14 @@ def _clean(request: pytest.FixtureRequest) -> Iterator[None]:
         for table in TABLES:
             if table != "tracks":
                 conn.exec_driver_sql(f"DELETE FROM {table}")
-        # Keep the tracks the migrations insert: they run once per session.
-        conn.exec_driver_sql("DELETE FROM tracks WHERE key NOT IN ('red-1', 'red-1-pv')")
+        # Keep the tracks the migrations insert (they run once per session), locked again.
+        conn.exec_driver_sql(
+            "DELETE FROM tracks WHERE locked IS NULL AND key NOT IN ('red-1', 'red-1-pv')"
+        )
+        conn.exec_driver_sql(
+            "UPDATE tracks SET active = false, locked = true, unlocked_at = NULL, "
+            "unlocked_by = NULL WHERE locked = false"
+        )
 
 
 @pytest.fixture
@@ -145,6 +151,11 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+def ended_voided(janitor: dict[str, int]) -> tuple[int, int]:
+    """The episodes a janitor run ended and voided (it also reports the tracks it unlocked)."""
+    return janitor["ended"], janitor["voided"]
+
+
 @pytest.fixture
 def sign_in(engine: Engine, clock: FakeClock, settings: Settings):
     """Sign a TestClient in as ``user`` by creating a session directly."""
@@ -162,8 +173,21 @@ def sign_in(engine: Engine, clock: FakeClock, settings: Settings):
 
 
 @pytest.fixture
+def opened(engine: Engine, clock: FakeClock):
+    """Open locked tracks, as a win would."""
+
+    def go(*keys: str) -> None:
+        with engine.begin() as conn:
+            for key in keys:
+                assert repo.unlock_track(conn, key, clock(), None), key
+
+    return go
+
+
+@pytest.fixture
 def ended(engine: Engine, clock: FakeClock):
-    """Insert an ended episode with a chosen outcome (for statistics tests)."""
+    """Insert an ended episode with a chosen outcome (for statistics tests), on the track's deck
+    and stake."""
     from arena.engine.spec import SEASON
 
     def add(agent: repo.Agent, rounds: int, ante: int = 1, won: bool = False,
@@ -177,7 +201,9 @@ def ended(engine: Engine, clock: FakeClock):
                     " seed, rng_seed, back, stake, max_steps, end_on_win, max_free_moves,"
                     " reward_kind, status, t, trace, created_at, last_step_at, ended_at,"
                     " end_reason, won, ante_reached, rounds_beaten, tape, final_state_hash,"
-                    " verified) VALUES (:id, :a, :track, :key, :season, 2, :seed, 1, 'b_red', 1,"
+                    " verified) VALUES (:id, :a, :track, :key, :season, 2, :seed, 1,"
+                    " (SELECT back FROM tracks WHERE key = :track),"
+                    " (SELECT stake FROM tracks WHERE key = :track),"
                     " 2000, true, 10, 'sparse', 'ended', :t, :trace, :now, :now, :now, :reason,"
                     " :won, :ante, :rounds, '[]', 'x', :verified)"
                 ),

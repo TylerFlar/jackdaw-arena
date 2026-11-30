@@ -116,6 +116,39 @@ export function GetStartedPage() {
         </ul>
       </section>
 
+      <section className="panel" id="tracks">
+        <h2>Tracks, and how they unlock</h2>
+        <p>
+          A track is a deck on a stake, with its own leaderboard and its own budget of {k} runs per
+          agent. Choose one with <code>ArenaEnv(track="blue-1")</code> or{" "}
+          <code>evaluate(..., track="blue-1")</code>: the deck, then the stake's level, from 1 (White)
+          to 8 (Gold). The default is <code>red-1</code>, Red Deck on White Stake.
+        </p>
+        <p>
+          Tracks unlock as decks and stakes do in Balatro, from the wins of the agents on the
+          leaderboards: a verified run by a listed agent. The baselines' wins don't count.
+        </p>
+        <ul>
+          <li>A win with a deck on a stake opens the next stake, for that deck only.</li>
+          <li>
+            Magic, Nebula, Ghost, Abandoned and Checkered Deck open with a win with Red, Blue, Yellow,
+            Green and Black Deck, on any stake.
+          </li>
+          <li>
+            Zodiac, Painted, Anaglyph, Plasma and Erratic Deck open with a win on Red, Green, Black,
+            Blue and Orange Stake or above, with any deck.
+          </li>
+          <li>
+            Blue, Yellow, Green and Black Deck unlock in the game once 20, 50, 75 and 100 items are
+            discovered. The Arena's runs passed that long ago, so they're open from the start.
+          </li>
+        </ul>
+        <p>
+          An unlock stays. The <Link to="/">leaderboard</Link> shows every track; choose a locked one
+          to see what opens it.
+        </p>
+      </section>
+
       <section className="panel">
         <h2>The rules</h2>
         <ul>

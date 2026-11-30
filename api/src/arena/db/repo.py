@@ -16,6 +16,7 @@ from typing import Any, NamedTuple
 
 from sqlalchemy import Connection, text
 
+from arena.engine.catalog import deck_order
 from arena.engine.live import CorruptTrace, Factored, Outcome, RunSpec, Step
 
 # --- traces ------------------------------------------------------------------------------------
@@ -78,6 +79,9 @@ class Track:
     max_free_moves: int | None
     episodes_per_agent: int
     active: bool
+    locked: bool | None = None  # NULL on tracks from before locking: not locked
+    unlocked_at: datetime | None = None
+    unlocked_by: uuid.UUID | None = None  # the win that opened it
 
     def public(self) -> dict[str, Any]:
         return {
@@ -88,18 +92,79 @@ class Track:
 
 
 _TRACK_COLS = (
-    "key, name, back, stake, max_steps, end_on_win, max_free_moves, episodes_per_agent, active"
+    "key, name, back, stake, max_steps, end_on_win, max_free_moves, episodes_per_agent, active, "
+    "locked, unlocked_at, unlocked_by"
 )
 
 
+def _game_order(rows: Iterable[Any]) -> list[Track]:
+    """Tracks in the game's order: by deck as its deck select lists them, then by stake. Red
+    Deck, White Stake comes first."""
+    order = deck_order()
+    return sorted((Track(*r) for r in rows), key=lambda t: (order.get(t.back, 99), t.stake, t.key))
+
+
 def list_tracks(conn: Connection) -> list[Track]:
-    rows = conn.execute(text(f"SELECT {_TRACK_COLS} FROM tracks WHERE active ORDER BY key"))
-    return [Track(*r) for r in rows]
+    """The open tracks: the ones that take episodes and have a leaderboard."""
+    return _game_order(conn.execute(text(f"SELECT {_TRACK_COLS} FROM tracks WHERE active")))
+
+
+def listed_tracks(conn: Connection) -> list[Track]:
+    """The open tracks and the locked ones: all but the retired."""
+    sql = f"SELECT {_TRACK_COLS} FROM tracks WHERE active OR locked"
+    return _game_order(conn.execute(text(sql)))
 
 
 def get_track(conn: Connection, key: str) -> Track | None:
     row = conn.execute(text(f"SELECT {_TRACK_COLS} FROM tracks WHERE key = :k"), {"k": key}).first()
     return Track(*row) if row else None
+
+
+def unlock_track(conn: Connection, key: str, now: datetime, by: uuid.UUID | None) -> bool:
+    """Open a locked track; False if it wasn't locked (another process opened it first)."""
+    r = conn.execute(
+        text(
+            "UPDATE tracks SET active = true, locked = false, unlocked_at = :now, "
+            "unlocked_by = :by WHERE key = :k AND locked"
+        ),
+        {"k": key, "now": now, "by": by},
+    )
+    return r.rowcount == 1
+
+
+class Win(NamedTuple):
+    episode: uuid.UUID
+    back: str
+    stake: int
+
+
+def board_wins(conn: Connection) -> list[Win]:
+    """The won runs that unlock tracks, earliest first: verified, and played by an agent on the
+    boards (a listed user agent, not hidden). The house baselines don't count: smart reads
+    face-down cards."""
+    rows = conn.execute(
+        text(
+            "SELECT e.id, e.back, e.stake FROM episodes e JOIN agents a ON a.id = e.agent_id "
+            "WHERE e.status = 'ended' AND e.won AND e.verified "
+            "AND a.kind = 'user' AND NOT a.hidden AND NOT a.unlisted "
+            "ORDER BY e.ended_at, e.id"
+        )
+    )
+    return [Win(*r) for r in rows]
+
+
+def episode_agents(conn: Connection, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, Agent]:
+    """The agent that played each of these episodes."""
+    if not ids:
+        return {}
+    rows = conn.execute(
+        text(
+            f"SELECT e.id, {_AGENT_COLS} FROM episodes e JOIN agents a ON a.id = e.agent_id "
+            "LEFT JOIN users u ON u.id = a.user_id WHERE e.id = ANY(CAST(:ids AS uuid[]))"
+        ),
+        {"ids": list(ids)},
+    )
+    return {r[0]: Agent(*r[1:]) for r in rows}
 
 
 # --- users, identities, sessions ---------------------------------------------------------------

@@ -226,6 +226,55 @@ def test_catalog_and_tracks(client):
     assert tracks[0]["key"] == "red-1" and tracks[0]["episodes_per_agent"] == 500
 
 
+def test_every_deck_on_every_stake_is_listed_in_the_games_order(client):
+    tracks = client.get("/api/tracks").json()
+    assert len(tracks) == 15 * 8 and "red-1-pv" not in {t["key"] for t in tracks}
+    # By deck as the game's deck select lists them, then by stake.
+    assert [t["key"] for t in tracks[:10]] == [
+        "red-1", "red-2", "red-3", "red-4", "red-5", "red-6", "red-7", "red-8", "blue-1", "blue-2",
+    ]  # fmt: skip
+    assert tracks[-1]["key"] == "erratic-8"
+    assert {t["back"] for t in tracks} == {
+        "b_red", "b_blue", "b_yellow", "b_green", "b_black", "b_magic", "b_nebula", "b_ghost",
+        "b_abandoned", "b_checkered", "b_zodiac", "b_painted", "b_anaglyph", "b_plasma",
+        "b_erratic",
+    }  # fmt: skip
+    by = {t["key"]: t for t in tracks}
+    assert by["magic-3"]["name"] == "Magic Deck, Green Stake" and by["magic-3"]["stake"] == 3
+    assert all(t["episodes_per_agent"] == 500 and t["max_steps"] == 2000 for t in tracks)
+    # Until the migrate task (or the janitor) runs, only red-1 is open.
+    assert [t["key"] for t in tracks if not t["locked"]] == ["red-1"]
+    assert by["red-2"]["unlock"] == "A win with Red Deck on White Stake."
+    assert by["red-1"]["unlocked_by"] is None and by["red-1"]["unlocked_at"] is None
+
+
+def test_a_locked_track_takes_no_episodes_and_has_no_board(client, agents):
+    _, token = agents.agent()
+    r = client.post("/api/v1/episodes", json={"track": "red-2", "keys": [str(uuid.uuid4())]},
+                    headers=bearer(token))  # fmt: skip
+    assert r.status_code == 403 and r.json()["error"] == "locked_track"
+    assert "A win with Red Deck on White Stake" in r.json()["message"]
+    r = client.get("/api/leaderboard", params={"track": "red-2"})
+    assert r.status_code == 404 and "locked" in r.json()["message"]
+    # Agents see the open tracks only.
+    assert [t["key"] for t in client.get("/api/v1/spec").json()["tracks"]] == ["red-1"]
+
+
+@pytest.mark.parametrize("track", ["red-2", "blue-1"])
+def test_each_track_has_its_own_board_and_budget(client, agents, ended, opened, track):
+    opened(track)
+    agent, _ = agents.agent("both")
+    ended(agent, rounds=3)
+    ended(agent, rounds=7, track=track)
+    board = client.get("/api/leaderboard", params={"track": track}).json()
+    assert board["track"] == track and board["k"] == 500
+    (row,) = board["provisional"]
+    assert row["stats"]["n"] == 1 and row["stats"]["blinds_mean"] == 7.0
+    page = client.get("/api/agents/both").json()
+    assert page["tracks"]["red-1"]["blinds_mean"] == 3.0
+    assert page["tracks"][track]["blinds_mean"] == 7.0
+
+
 def test_red_1_pv_is_retired(client, engine, agents):
     """jackdaw 0.3.0 has one observation, so red-1-pv (red-1's game with the player view) is
     red-1 again, and migration 0004 retires it: it isn't listed, its board is gone, and it takes
@@ -233,7 +282,7 @@ def test_red_1_pv_is_retired(client, engine, agents):
     with engine.connect() as conn:
         active = conn.execute(text("SELECT active FROM tracks WHERE key = 'red-1-pv'")).scalar_one()
     assert active is False
-    assert [t["key"] for t in client.get("/api/tracks").json()] == ["red-1"]
+    assert "red-1-pv" not in [t["key"] for t in client.get("/api/tracks").json()]
     assert client.get("/api/leaderboard", params={"track": "red-1-pv"}).status_code == 404
     _, token = agents.agent()
     r = client.post("/api/v1/episodes", json={"track": "red-1-pv", "keys": [str(uuid.uuid4())]},

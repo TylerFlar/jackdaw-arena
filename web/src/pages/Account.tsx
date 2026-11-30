@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ApiError, type MyAgent, type NewToken } from "../api/client";
 import { useCreateAgent, useCreateToken, useMe, useRevokeToken, useTracks, useUpdateAgent } from "../api/hooks";
 import { CopyButton } from "../components/CopyButton";
-import { useTrackLabel } from "../components/TrackTabs";
+import { useTrackLabel } from "../components/TrackPicker";
 import { SignInOptions } from "./SignIn";
 import { ago } from "../lib/format";
 

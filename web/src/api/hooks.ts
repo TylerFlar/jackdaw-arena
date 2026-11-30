@@ -17,10 +17,12 @@ export function useTracks() {
   });
 }
 
-export function useLeaderboard(track: string) {
+/** A track's leaderboard; ``enabled`` false for a locked track, which has none. */
+export function useLeaderboard(track: string, enabled = true) {
   return useQuery({
     queryKey: ["leaderboard", track],
     queryFn: () => unwrap(api.GET("/api/leaderboard", { params: { query: { track } } })),
+    enabled,
     // Keep the last board on screen while another track loads: no flash, no layout jump.
     placeholderData: (previous) => previous,
   });
