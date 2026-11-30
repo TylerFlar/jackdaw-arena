@@ -151,7 +151,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Leaderboard */
+        /**
+         * Get Leaderboard
+         * @description A track's board. `ranked` holds the agents that have played their whole budget, by win
+         *     rate, then by mean blinds beaten (so agents yet to win go by blinds), then by slug;
+         *     `provisional` the agents still playing, by runs played; `house` the baselines, never ranked,
+         *     in the same order as `ranked`.
+         */
         get: operations["get_leaderboard_api_leaderboard_get"];
         put?: never;
         post?: never;

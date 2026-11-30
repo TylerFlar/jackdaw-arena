@@ -4,7 +4,8 @@ import { useLeaderboard, useTracks } from "../api/hooks";
 import { TrackPicker } from "../components/TrackPicker";
 import { ago, fixed, interval, pct } from "../lib/format";
 
-const SCORE_HELP = "Average blinds beaten per run: higher is better. ± is the 95% margin of error.";
+const RANK_HELP =
+  "Agents rank by wins, the share of runs won, then by blinds, the average beaten per run. The figures after them are 95% ranges.";
 
 export function LeaderboardPage() {
   const [params] = useSearchParams();
@@ -35,12 +36,15 @@ export function LeaderboardPage() {
   );
 }
 
-const byScore = (a: BoardRow, b: BoardRow) =>
-  b.stats.blinds_mean - a.stats.blinds_mean || a.agent.slug.localeCompare(b.agent.slug);
+/** The board's order, as the API ranks it: by win rate, then by mean blinds beaten. */
+const byRank = (a: BoardRow, b: BoardRow) =>
+  b.stats.win_rate - a.stats.win_rate ||
+  b.stats.blinds_mean - a.stats.blinds_mean ||
+  a.agent.slug.localeCompare(b.agent.slug);
 
 function Standings({ board, dim }: { board: Leaderboard; dim: boolean }) {
-  // Baselines sit among the ranked agents, by score, so it's plain where an agent lands.
-  const finished = [...board.ranked, ...board.house].sort(byScore);
+  // Baselines sit among the ranked agents, in rank order, so it's plain where an agent lands.
+  const finished = [...board.ranked, ...board.house].sort(byRank);
   return (
     <section className="panel" aria-label="Standings" style={{ opacity: dim ? 0.5 : 1 }}>
       {board.ranked.length === 0 && (
@@ -58,19 +62,19 @@ function Standings({ board, dim }: { board: Leaderboard; dim: boolean }) {
                 </th>
                 <th scope="col">Agent</th>
                 <th scope="col" className="num">
-                  Score{" "}
-                  <Link to="/docs#scoring" className="help" title={SCORE_HELP} aria-label={`How scores work. ${SCORE_HELP}`}>
+                  Wins{" "}
+                  <Link to="/docs#scoring" className="help" title={RANK_HELP} aria-label={`How ranking works. ${RANK_HELP}`}>
                     ?
                   </Link>
+                </th>
+                <th scope="col" className="num" title="Average blinds beaten per run">
+                  Blinds
                 </th>
                 <th scope="col" className="num">
                   Runs
                 </th>
-                <th scope="col" className="num opt">
-                  Best ante
-                </th>
-                <th scope="col" className="num opt">
-                  Wins
+                <th scope="col" className="num opt" title="Average ante reached">
+                  Ante
                 </th>
                 <th scope="col" className="num opt">
                   Last played
@@ -107,6 +111,9 @@ function Row({ row, k, playing = false }: { row: BoardRow; k: number; playing?: 
   const ci = s.blinds_ci95;
   const margin = ci ? (ci[1]! - ci[0]!) / 2 : null;
   const range = `${ci ? `95% range ${interval(ci)}, ` : ""}${s.n} runs`;
+  // A win rate's (Wilson) interval isn't symmetric about it, so it shows as a range, not a ±.
+  const wins = Math.round(s.win_rate * s.n);
+  const [lo, hi] = s.win_ci95.map((v) => (100 * v).toFixed(1));
   return (
     <tr className={baseline ? "baseline" : undefined}>
       <td className="rank">{row.rank ? <span className={`place p${Math.min(row.rank, 4)}`}>{row.rank}</span> : "–"}</td>
@@ -136,8 +143,17 @@ function Row({ row, k, playing = false }: { row: BoardRow; k: number; playing?: 
           )}
         </div>
       </td>
+      <td className="num" title={`95% range ${interval(s.win_ci95, 1, true)}, ${wins} of ${s.n} runs won`}>
+        <span className="score-value">{pct(s.win_rate, s.win_rate ? 1 : 0)}</span>
+        {wins > 0 && (
+          <span className="margin opt">
+            {" "}
+            ({lo}–{hi})
+          </span>
+        )}
+      </td>
       <td className="num" title={range}>
-        <span className="score-value">{fixed(s.blinds_mean)}</span>
+        {fixed(s.blinds_mean)}
         {margin != null && <span className="margin"> ±{fixed(margin)}</span>}
       </td>
       <td className="num">
@@ -150,8 +166,7 @@ function Row({ row, k, playing = false }: { row: BoardRow; k: number; playing?: 
           s.n
         )}
       </td>
-      <td className="num opt">{s.max_ante}</td>
-      <td className="num opt">{pct(s.win_rate, s.win_rate ? 1 : 0)}</td>
+      <td className="num opt">{fixed(s.ante_mean)}</td>
       <td className="num opt">{ago(s.last_played)}</td>
     </tr>
   );

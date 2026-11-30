@@ -3871,6 +3871,7 @@
   },
   "/api/leaderboard": {
    "get": {
+    "description": "A track's board. `ranked` holds the agents that have played their whole budget, by win\nrate, then by mean blinds beaten (so agents yet to win go by blinds), then by slug;\n`provisional` the agents still playing, by runs played; `house` the baselines, never ranked,\nin the same order as `ranked`.",
     "operationId": "get_leaderboard_api_leaderboard_get",
     "parameters": [
      {
