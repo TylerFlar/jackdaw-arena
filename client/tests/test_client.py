@@ -445,8 +445,9 @@ def test_evaluate_passes_factored_actions_and_views(client, server):
 # --- view_game(): a jackdaw Game built from the view ---------------------------------------------
 
 
-def fake_tracker(monkeypatch) -> list[tuple]:
-    """A stand-in jackdaw.core.ViewTracker that records what it's given."""
+def fake_tracker(monkeypatch, fill: bool = True) -> list[tuple]:
+    """A stand-in jackdaw.core.ViewTracker that records what it's given; ``fill=False``, one from
+    before jackdaw 0.4.1, whose ``update`` takes no fill."""
     import sys
     import types
 
@@ -460,8 +461,8 @@ def fake_tracker(monkeypatch) -> list[tuple]:
             return self
 
     class ViewTracker:
-        def update(self, view: dict) -> Game:
-            calls.append(("update", view))
+        def update(self, view: dict, fill: dict | None = None) -> Game:
+            calls.append(("update", view) if fill is None else ("update", view, fill))
             return Game(view)
 
         def step(self, action: object) -> None:
@@ -470,8 +471,12 @@ def fake_tracker(monkeypatch) -> list[tuple]:
         def reset(self) -> None:
             calls.append(("reset",))
 
+    class OldViewTracker(ViewTracker):
+        def update(self, view: dict) -> Game:  # type: ignore[override]
+            return super().update(view)
+
     public = types.ModuleType("jackdaw.core")
-    public.ViewTracker = ViewTracker
+    public.ViewTracker = ViewTracker if fill else OldViewTracker
     package = types.ModuleType("jackdaw")
     package.core = public
     monkeypatch.setitem(sys.modules, "jackdaw", package)
@@ -500,6 +505,38 @@ def test_view_game_keeps_a_game_across_the_episode(client, server, monkeypatch):
     with pytest.warns(UserWarning, match="forfeits"):
         env.reset()
     assert calls[-1] == ("reset",)
+    env.close()
+
+
+def test_view_game_takes_a_fill(client, server, monkeypatch):
+    """``view_game(fill=...)`` builds the state's game again with the fill (jackdaw#77), and so
+    do evaluate()'s handles."""
+    calls = fake_tracker(monkeypatch)
+    env = ArenaEnv(client)
+    env.reset()
+    env.view_game()
+    fill = {7: {"key": "c_base", "front": "H_Q"}}
+    assert env.view_game(fill).view == {"t": 0}
+    assert env.view_game().view == {"t": 0}  # the filled game, kept
+    assert calls == [("update", {"t": 0}), ("update", {"t": 0}, fill)]
+    env.close()
+
+    def choose(envs, obs, masks):
+        for h in envs:
+            h.view_game(fill)
+        return [{"action_type": 0, "card_target": [0]} for _ in envs]
+
+    evaluate(choose, 1, batch=1, client=client, progress=False, view=True)
+    assert ("update", {"t": 0}, fill) in calls[2:]
+
+
+def test_view_game_fill_needs_jackdaw_0_4_1(client, server, monkeypatch):
+    fake_tracker(monkeypatch, fill=False)
+    env = ArenaEnv(client)
+    env.reset()
+    env.view_game()
+    with pytest.raises(TypeError, match=r"jackdaw 0\.4\.1"):
+        env.view_game({7: {}})
     env.close()
 
 
@@ -547,6 +584,19 @@ def test_view_game_warns_on_another_action_space(client, server, monkeypatch):
     with pytest.warns(UserWarning, match=r"--tag v0\.2\.0"):
         evaluate(choose, 1, batch=1, client=client, progress=False, view=True)
     assert games
+
+
+def test_view_game_warns_on_an_older_release(client, server, monkeypatch):
+    """On the Arena's action space, an older jackdaw may still not build every view the Arena
+    serves (jackdaw 0.4.1 shows the face-down cards a Tarot turns over): view_game() says so.
+    The scripted server runs jackdaw 0.2.0."""
+    fake_tracker(monkeypatch)
+    fake_core(monkeypatch, "0.1.9", 2)
+    env = ArenaEnv(client)
+    env.reset()
+    with pytest.warns(UserWarning, match=r"\(0\.1\.9\) is older than the Arena's \(0\.2\.0\)"):
+        env.view_game()
+    env.close()
 
 
 def test_view_game_is_quiet_on_the_arenas_action_space(client, server, monkeypatch):

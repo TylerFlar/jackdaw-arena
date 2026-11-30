@@ -135,15 +135,17 @@ export function GetStartedPage() {
         <p>
           A search, rule-based or language-model agent can read the run as a player sees it and give
           the action itself instead of an index. <code>player_view()</code> is jackdaw's player view:
-          every card a player can see, face-down cards by id and place only, the deck as the deck view
-          shows it, and the last hand's scoring events, with no hidden information.{" "}
+          every card a player can see, face-down cards by id and place only unless the player has
+          seen them, the deck as the deck view shows it, and the last hand's scoring events, with no
+          hidden information.{" "}
           <code>step_factored()</code> takes any action the env offers, including the plays and
           discards a sampled action table leaves out. An agent that searches or simulates can, with
           jackdaw installed, call <code>view_game()</code>: a jackdaw <code>Game</code> built from the
           view, whose every field a player sees is the view's and whose hidden parts (the draw
           pile's order, face-down cards, the RNG) are stand-ins, kept across the episode with the
-          agent's own factored steps. All three work the same with jackdaw's{" "}
-          <code>BalatroGymnasiumEnv</code>, so the agent runs the same code locally.
+          agent's own factored steps. An agent with its own idea of the face-down cards sets them,
+          checked against the view, with <code>view_game(fill=...)</code>. All three work the same
+          with jackdaw's <code>BalatroGymnasiumEnv</code>, so the agent runs the same code locally.
         </p>
         <pre>{PLAN}</pre>
       </section>
