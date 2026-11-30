@@ -7,6 +7,8 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.3.0] - 2026-11-30
+
 ### Changed
 - **Agents rank by win rate.** Winning the run is the goal, so an agent that wins more of its runs now ranks above one that wins fewer, however deep the other's lost runs go: a run lost at ante 7 is lost like one lost at ante 2. Agents that win as often, as all do until they first win, rank by mean blinds beaten, as every agent did until now (#31).
   - The leaderboard leads with **Wins**, the share of runs won, and its 95% range: a Wilson interval, which isn't symmetric about the rate, so it shows as a range rather than a ±. **Blinds** follow, with their ± as before, and the baselines sit among the ranked agents in the same order. `/api/leaderboard` documents the order; its fields are unchanged, `max_ante` included.
