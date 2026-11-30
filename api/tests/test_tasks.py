@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from arena.db.migrate import _INDEX, migrate, migrations, statements
-from arena.engine.spec import ENGINE_VERSION
+from arena.engine.spec import ENGINE_VERSION, SEASON
 from arena.house import run_house, top_up
 from arena.services.seeds import FixedSeeds
 
@@ -63,9 +63,9 @@ def test_house_agents_appear_in_their_own_section(client):
 def test_smart_baseline_reproduces_the_repo_evaluation(make_app):
     """The runs of jackdaw's examples/evaluate_agents.py, played through the arena: Gym seed s is
     run seed str(s) with sampler seed s. Its smart agent beats 5.404 blinds on average over
-    10000000-10000499, the first half of the 1,000 runs in examples/results/eval_results.json.
-    jackdaw 1.1.0 (a sliced joker's hand size goes before the deal) plays one of them a step
-    shorter than the 1.0.0 runs there: 25,134 steps, not 25,135."""
+    10000000-10000499, the first half of the 1,000 runs in examples/results/eval_results.json
+    (played on jackdaw 1.1.0, whose rule fix plays one of them a step shorter than 1.0.0 did:
+    25,134 steps in all, not 25,135)."""
     seeds = FixedSeeds((str(s), s) for s in range(10_000_000, 10_000_500))
     s = run_house(make_app(seeds=seeds).state.episodes, "smart", episodes=500, batch=50)
     assert s["blinds_beaten"] == pytest.approx(5.404) and s["length"] == pytest.approx(50.268), s
@@ -93,7 +93,7 @@ def test_events_run_tasks_and_refuse_http_callers(client, make_app, settings):
     with TestClient(api) as c:
         assert c.post("/events", json={"task": "warm"}).status_code == 200
         health = c.post("/events", json={"task": "health"}).json()
-        assert health == {"ok": True, "build": "dev", "engine": ENGINE_VERSION}
+        assert health == {"ok": True, "build": "dev", "engine": ENGINE_VERSION, "season": SEASON}
         assert c.post("/events", json={"task": "migrate"}).status_code == 403
     assert client.post("/events", json={"task": "nope"}).status_code == 400
 
@@ -121,7 +121,7 @@ def test_audit_replays_the_season_and_catches_a_wrong_record(client, engine):
     run_house(client.app.state.episodes, "random", episodes=6)
     r = client.post("/events", json={"task": "audit"}).json()
     assert r == {"ok": True, "season": SEASON, "engine": ENGINE_VERSION, "checked": 6,
-                 "failed": 0, "examples": []}  # fmt: skip
+                 "failed": 0, "worst_share": 0.0, "examples": []}  # fmt: skip
     with engine.begin() as conn:
         eid = conn.execute(text("SELECT id FROM episodes ORDER BY id LIMIT 1")).scalar_one()
         conn.execute(text("UPDATE episodes SET final_state_hash = 'x' WHERE id = :i"), {"i": eid})

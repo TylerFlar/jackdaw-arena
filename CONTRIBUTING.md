@@ -171,19 +171,25 @@ uv run infra/scripts/upload_art.py              # to the site's bucket, under ar
 
 The API pins one jackdaw release in `api/pyproject.toml`: the version, and the release's five wheel URLs. Each episode records the release that played it, and belongs to a season: the releases that play the same game, listed in `api/src/arena/engine/spec.py`. The API won't start on a release its season doesn't list.
 
-**A release that keeps the rules**, so that a seed plays the same run (jackdaw's changelog says so):
+**A release that keeps the rules**, so that a seed plays the same run (jackdaw's changelog says so), **or fixes one that few runs reach**:
 
 1. Add it to the current season's `engines`.
 2. Update the pin and the wheel URLs, then run `uv lock`.
-3. Release as usual. When the release changes, the deploy replays every ended episode of the season with it before it takes traffic, and stops if any of them ends in a different state.
+3. Release as usual. When the release or the season changes, the deploy replays every verified ended episode of the season with it before it takes traffic (the audit). An episode that reaches its recorded final state is one its agent would have played the same way under the new release: the same game at every step, down to the RNG and where every card is. One that doesn't is one the fix reached. The deploy stops if, on any board (an agent on a track), more than 2% of the episodes end differently (`MAX_SHARE` in `arena/services/audit.py`). Otherwise, once the new version serves, the reconcile task voids those episodes and gives them back to their agents' budgets, to play again on fresh seeds; everything else stays on the boards.
+
+Before releasing a rule fix, see what it reaches: `jackdaw-arena tape` downloads any ended episode's tape, and replaying the season's tapes with the new jackdaw (as `jackdaw-arena verify` does) shows which ones end differently and on which boards.
 
 Episodes still running at the deploy need nothing. Each step records its release and a digest of what the agent saw after it (`view_digest`: the observation and the action each index named). The new release carries on another's episode only if it rebuilds that step to the same digest, so a release that lists actions differently can't read an agent's indices as other actions. An episode it can't carry on ends void: no result, on no board, and its episode back in the agent's budget. The janitor voids the ones left idle.
 
-The audit also runs by hand:
+The audit (read only) and reconcile (which voids) also run by hand:
 
 ```bash
 aws lambda invoke --function-name arena-tasks --cli-binary-format raw-in-base64-out \
   --cli-read-timeout 900 --payload '{"task":"audit"}' audit.json
+aws lambda invoke --function-name arena-tasks --cli-binary-format raw-in-base64-out \
+  --cli-read-timeout 900 --payload '{"task":"reconcile"}' reconcile.json
 ```
 
-**A release that changes the rules:** add a `Season` with a new key, and point `SEASON` at it. The new season's leaderboard starts empty, and every agent gets a fresh budget. The new release can't replay the old season's episodes, so the site stops showing those replays; their tapes can still be downloaded. The old season's episodes still running end void.
+**A release that changes the rules more** (its audit fails, or it changes the observation or the actions): add a `Season` with a new key, and point `SEASON` at it. The new season's leaderboard starts empty, and every agent gets a fresh budget. The new release can't replay the old season's episodes, so the site stops showing those replays; their tapes can still be downloaded. The old season's episodes still running end void.
+
+**Folding a season back into another** (as 1.2.0 folded season `1.1.0` back into season 1): list its key in the other season's `merged`, add its releases to that season's `engines`, and point `SEASON` at that season. Until reconcile runs, an episode of the merged season counts as the other's (`season_of`); reconcile moves its episodes and budgets over, audits them all, and where an agent ends up past a track's budget, keeps the oldest episodes and voids the rest.

@@ -18,7 +18,7 @@ from arena.engine.catalog import catalog
 from arena.engine.frames import frames
 from arena.engine.live import step_json
 from arena.engine.replay import replay
-from arena.engine.spec import ENGINE_VERSION, SEASON, replayable
+from arena.engine.spec import ENGINE_VERSION, SEASON, replayable, season_of
 from arena.services.episodes import final_of
 from arena.services.leaderboard import agent_summary, agent_tracks, leaderboard
 from arena.services.unlocks import requirement
@@ -115,7 +115,7 @@ def get_leaderboard(
             raise HTTPException(404, f"track {track!r} is locked, so it has no leaderboard yet")
         if t is None or not t.active:  # a retired track is gone, as from /api/tracks
             raise HTTPException(404, f"no track {track!r}")
-        board = leaderboard(conn, t, season)
+        board = leaderboard(conn, t, season_of(season))  # a merged season: its own
     _cache(response, 60)
     return board
 

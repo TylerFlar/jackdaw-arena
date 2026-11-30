@@ -644,6 +644,105 @@ def void_episode(conn: Connection, row: EpisodeRow, why: str, now: datetime) -> 
     return True
 
 
+def void_ended(conn: Connection, row: EpisodeRow, why: str) -> bool:
+    """Void an ended episode (reconcile): it leaves every board, listing and audit, keeping its
+    record for operators with ``why``, and no longer counts against the agent's budget. False
+    if it wasn't ended (voided already)."""
+    voided = conn.execute(
+        text(
+            "UPDATE episodes SET status = 'void', engine_error = :why "
+            "WHERE id = :id AND status = 'ended'"
+        ),
+        {"why": why[:500], "id": row.id},
+    ).rowcount
+    if voided:
+        conn.execute(
+            text(
+                "UPDATE quotas SET used = used - 1 WHERE agent_id = :a AND track = :tr "
+                "AND season = :s AND used > 0"
+            ),
+            {"a": row.agent_id, "tr": row.track, "s": row.season},
+        )
+    return bool(voided)
+
+
+def verified_boards(conn: Connection, season: str) -> dict[tuple[uuid.UUID, str], int]:
+    """The season's verified ended episodes (those the audit replays) per agent and track."""
+    rows = conn.execute(
+        text(
+            "SELECT agent_id, track, count(*) FROM episodes WHERE season = :s AND status = 'ended' "
+            "AND verified AND final_state_hash IS NOT NULL GROUP BY agent_id, track"
+        ),
+        {"s": season},
+    )
+    return {(a, t): n for a, t, n in rows}
+
+
+def season_episode_ids(conn: Connection, season: str, limit: int) -> list[uuid.UUID]:
+    rows = conn.execute(
+        text("SELECT id FROM episodes WHERE season = :s ORDER BY id LIMIT :n"),
+        {"s": season, "n": limit},
+    )
+    return [r[0] for r in rows]
+
+
+def move_episodes(conn: Connection, ids: Sequence[uuid.UUID], season: str) -> int:
+    """Record the episodes as ``season``'s (merging a season into another)."""
+    return conn.execute(
+        text("UPDATE episodes SET season = :s WHERE id = ANY(CAST(:ids AS uuid[]))"),
+        {"s": season, "ids": list(ids)},
+    ).rowcount
+
+
+def season_quotas(conn: Connection, season: str) -> list[tuple[uuid.UUID, str, int]]:
+    rows = conn.execute(
+        text("SELECT agent_id, track, used FROM quotas WHERE season = :s"), {"s": season}
+    )
+    return [(a, t, u) for a, t, u in rows]
+
+
+def move_quota(
+    conn: Connection, agent_id: uuid.UUID, track: str, used: int, source: str, season: str
+) -> bool:
+    """Add the agent's ``used`` episodes on the track in season ``source`` to ``season``'s and
+    delete ``source``'s row. False if that row changed or went since it was read."""
+    gone = conn.execute(
+        text(
+            "DELETE FROM quotas WHERE agent_id = :a AND track = :t AND season = :src AND used = :u"
+        ),
+        {"a": agent_id, "t": track, "src": source, "u": used},
+    ).rowcount
+    if not gone:
+        return False
+    conn.execute(
+        text(
+            "INSERT INTO quotas (agent_id, track, season, used) VALUES (:a, :t, :s, 0) "
+            "ON CONFLICT (agent_id, track, season) DO NOTHING"
+        ),
+        {"a": agent_id, "t": track, "s": season},
+    )
+    conn.execute(
+        text(
+            "UPDATE quotas SET used = used + :u WHERE agent_id = :a AND track = :t AND season = :s"
+        ),
+        {"u": used, "a": agent_id, "t": track, "s": season},
+    )
+    return True
+
+
+def season_counted(conn: Connection, season: str) -> list[tuple[uuid.UUID, uuid.UUID, str, str]]:
+    """The season's episodes that count against a budget (running or ended), as ``(id,
+    agent_id, track, status)``, oldest first on each board."""
+    rows = conn.execute(
+        text(
+            "SELECT id, agent_id, track, status FROM episodes WHERE season = :s "
+            "AND status IN ('running', 'ended') ORDER BY created_at, id"
+        ),
+        {"s": season},
+    )
+    return [(i, a, t, s) for i, a, t, s in rows]
+
+
 def running_of(conn: Connection, agent_id: uuid.UUID) -> list[EpisodeRow]:
     rows = conn.execute(
         text(
