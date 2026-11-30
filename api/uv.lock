@@ -55,11 +55,11 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "itsdangerous" },
-    { name = "jackdaw", version = "0.4.0", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_10_12_x86_64.whl" }, marker = "platform_machine == 'x86_64' and sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "jackdaw", version = "0.4.0", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_11_0_arm64.whl" }, marker = "platform_machine != 'x86_64' and sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "jackdaw", version = "0.4.0", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_aarch64.whl" }, marker = "platform_machine != 'x86_64' and sys_platform == 'linux'" },
-    { name = "jackdaw", version = "0.4.0", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_x86_64.whl" }, marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
-    { name = "jackdaw", version = "0.4.0", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-win_amd64.whl" }, marker = "sys_platform == 'win32'" },
+    { name = "jackdaw", version = "0.4.1", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_10_12_x86_64.whl" }, marker = "platform_machine == 'x86_64' and sys_platform != 'linux' and sys_platform != 'win32'" },
+    { name = "jackdaw", version = "0.4.1", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_11_0_arm64.whl" }, marker = "platform_machine != 'x86_64' and sys_platform != 'linux' and sys_platform != 'win32'" },
+    { name = "jackdaw", version = "0.4.1", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_aarch64.whl" }, marker = "platform_machine != 'x86_64' and sys_platform == 'linux'" },
+    { name = "jackdaw", version = "0.4.1", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_x86_64.whl" }, marker = "platform_machine == 'x86_64' and sys_platform == 'linux'" },
+    { name = "jackdaw", version = "0.4.1", source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-win_amd64.whl" }, marker = "sys_platform == 'win32'" },
     { name = "joserfc" },
     { name = "numpy" },
     { name = "psycopg", extra = ["binary"] },
@@ -94,12 +94,12 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.120" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "itsdangerous", specifier = ">=2.2" },
-    { name = "jackdaw", marker = "(platform_machine != 'arm64' and platform_machine != 'x86_64' and sys_platform == 'darwin') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32')", specifier = "==0.4.0" },
-    { name = "jackdaw", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_11_0_arm64.whl" },
-    { name = "jackdaw", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_10_12_x86_64.whl" },
-    { name = "jackdaw", marker = "platform_machine == 'aarch64' and sys_platform == 'linux'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_aarch64.whl" },
-    { name = "jackdaw", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_x86_64.whl" },
-    { name = "jackdaw", marker = "sys_platform == 'win32'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-win_amd64.whl" },
+    { name = "jackdaw", marker = "(platform_machine != 'arm64' and platform_machine != 'x86_64' and sys_platform == 'darwin') or (platform_machine != 'aarch64' and platform_machine != 'x86_64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux' and sys_platform != 'win32')", specifier = "==0.4.1" },
+    { name = "jackdaw", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_11_0_arm64.whl" },
+    { name = "jackdaw", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_10_12_x86_64.whl" },
+    { name = "jackdaw", marker = "platform_machine == 'aarch64' and sys_platform == 'linux'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_aarch64.whl" },
+    { name = "jackdaw", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_x86_64.whl" },
+    { name = "jackdaw", marker = "sys_platform == 'win32'", url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-win_amd64.whl" },
     { name = "joserfc", specifier = ">=1.2" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
@@ -441,8 +441,8 @@ wheels = [
 
 [[package]]
 name = "jackdaw"
-version = "0.4.0"
-source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_10_12_x86_64.whl" }
+version = "0.4.1"
+source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_10_12_x86_64.whl" }
 resolution-markers = [
     "platform_machine == 'x86_64' and sys_platform == 'darwin'",
 ]
@@ -451,7 +451,7 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_10_12_x86_64.whl", hash = "sha256:eb475c9c817d1520307d5a2e43b49c38bd9257341c3040c2a66afc247377276d" },
+    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_10_12_x86_64.whl", hash = "sha256:e786aff6fb90763be53766ede65f419d140c06bd73a575fe85a5c4fd88b9209d" },
 ]
 
 [package.metadata]
@@ -462,8 +462,8 @@ requires-dist = [
 
 [[package]]
 name = "jackdaw"
-version = "0.4.0"
-source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_11_0_arm64.whl" }
+version = "0.4.1"
+source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_11_0_arm64.whl" }
 resolution-markers = [
     "platform_machine == 'arm64' and sys_platform == 'darwin'",
 ]
@@ -472,7 +472,7 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:991b30bae993026e461ef11ea5bc51d461c682fe7c41a1a0bc8e8b5f272f2c9a" },
+    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:1c6bf630424cd175981fc30fd4123b3650865c2c2cc914f1d9de6c03f462643e" },
 ]
 
 [package.metadata]
@@ -483,8 +483,8 @@ requires-dist = [
 
 [[package]]
 name = "jackdaw"
-version = "0.4.0"
-source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_aarch64.whl" }
+version = "0.4.1"
+source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_aarch64.whl" }
 resolution-markers = [
     "platform_machine == 'aarch64' and sys_platform == 'linux'",
 ]
@@ -493,7 +493,7 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:647c752be9c03b6b887204567b0932a874222a0671ac993629a3931afacff5ae" },
+    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:ae8cc8e24c403b2751351c76d48b546d4b7df563d8394a0f14f95781617ba706" },
 ]
 
 [package.metadata]
@@ -504,8 +504,8 @@ requires-dist = [
 
 [[package]]
 name = "jackdaw"
-version = "0.4.0"
-source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_x86_64.whl" }
+version = "0.4.1"
+source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_x86_64.whl" }
 resolution-markers = [
     "platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
@@ -514,7 +514,7 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:a291a487fc368ac3072ea2c79c3a98909f233628a20a48493d64577861648de6" },
+    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:6b88928399643a0178c9847bc4578c1bd5eafc451bf4ff77fda304c3b695e7ff" },
 ]
 
 [package.metadata]
@@ -525,8 +525,8 @@ requires-dist = [
 
 [[package]]
 name = "jackdaw"
-version = "0.4.0"
-source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-win_amd64.whl" }
+version = "0.4.1"
+source = { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-win_amd64.whl" }
 resolution-markers = [
     "sys_platform == 'win32'",
 ]
@@ -535,7 +535,7 @@ dependencies = [
     { name = "numpy" },
 ]
 wheels = [
-    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.0/jackdaw-0.4.0-cp312-abi3-win_amd64.whl", hash = "sha256:f8123b02c59f2d07efc4f25c7b961a4275d87c6bd67235f8c118b43b012f406f" },
+    { url = "https://github.com/TylerFlar/jackdaw-balatro/releases/download/v0.4.1/jackdaw-0.4.1-cp312-abi3-win_amd64.whl", hash = "sha256:87dae1d57b55abd74417a63fbd52978a7d6656fe1f86e566503d74ae93e177ac" },
 ]
 
 [package.metadata]
