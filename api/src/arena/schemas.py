@@ -36,8 +36,8 @@ with no hidden information. jackdaw's ``docs/api.md`` ("What a player sees") doc
 
 _VIEW_DESCRIPTION = (
     "what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card "
-    "a player can see, face-down cards by id and place only, the deck as the deck view shows "
-    "it, and the last hand's scoring events; when asked for"
+    "a player can see, face-down cards by id and place only unless the player has seen them, "
+    "the deck as the deck view shows it, and the last hand's scoring events; when asked for"
 )
 
 

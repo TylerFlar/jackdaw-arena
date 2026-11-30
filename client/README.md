@@ -29,7 +29,7 @@ view = env.player_view()
 obs, reward, terminated, truncated, info = env.step_factored((0, None, (0, 2, 3, 5, 7)))  # PlayHand
 ```
 
-An agent that searches or simulates needs a game to plan on. With jackdaw installed (0.3.2 or later), `view_game()` builds one from the view: a jackdaw `Game` whose every field a player sees is the view's, and whose hidden parts (the draw pile's order, face-down cards, the RNG) are stand-ins. It's kept across the episode with the actions taken, so it also knows what they taught and no view lists, such as the consumables used and the cards played this ante. jackdaw's `BalatroGymnasiumEnv.view_game()` builds the same game from the same view, so the agent plans with the same code locally. Take factored steps: an index leaves no action to step the game with, as the action table is the server's. Plan with the jackdaw release the Arena runs (`env.spec.engine_version`), whose actions are the ones the Arena offers: `view_game()` warns when the installed jackdaw's action space isn't the Arena's.
+An agent that searches or simulates needs a game to plan on. With jackdaw installed (0.3.2 or later), `view_game()` builds one from the view: a jackdaw `Game` whose every field a player sees is the view's, and whose hidden parts (the draw pile's order, face-down cards, the RNG) are stand-ins. It's kept across the episode with the actions taken, so it also knows what they taught and no view lists, such as the consumables used and the cards played this ante. jackdaw's `BalatroGymnasiumEnv.view_game()` builds the same game from the same view, so the agent plans with the same code locally. Take factored steps: an index leaves no action to step the game with, as the action table is the server's. Plan with the jackdaw release the Arena runs (`env.spec.engine_version`), whose actions are the ones the Arena offers: `view_game()` warns when the installed jackdaw's action space isn't the Arena's, or when it's an older release.
 
 ```python
 env = ArenaEnv(view=True)
@@ -37,6 +37,8 @@ obs, info = env.reset()
 game = env.view_game()  # a jackdaw Game: step it, preview plays, roll out
 obs, reward, terminated, truncated, info = env.step_factored(plan(game))
 ```
+
+An agent with its own idea of the face-down cards sets them with `view_game(fill=...)` (jackdaw 0.4.1 and later): by each card's id in the view, a deck view entry, checked against the view. The game's `hidden_cards` lists each face-down card with what it can be, and the games after keep the fill.
 
 `evaluate(choose, ..., view=True)` hands each episode's view to the chooser (`envs[i].view`, and `envs[i].view_game()`), and the chooser may return factored actions as well as indices.
 

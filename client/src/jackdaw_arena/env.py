@@ -16,6 +16,7 @@ with jackdaw installed ``view_game()`` builds a game from it to plan on.
 from __future__ import annotations
 
 import warnings
+from collections.abc import Mapping
 from typing import Any
 
 import gymnasium
@@ -112,7 +113,7 @@ class ArenaEnv(gymnasium.Env):
         assert self._view is not None
         return self._view
 
-    def view_game(self) -> Any:
+    def view_game(self, fill: Mapping[int, Mapping[str, Any]] | None = None) -> Any:
         """The run as :meth:`player_view` shows it, as a jackdaw ``Game`` to plan on: every
         field a player sees is the view's, the hidden parts are stand-ins (the draw pile's
         order, face-down cards, the RNG), and it's kept across the episode with the actions
@@ -120,6 +121,10 @@ class ArenaEnv(gymnasium.Env):
         played this ante). jackdaw's ``BalatroGymnasiumEnv.view_game()`` builds the same game
         from the same view, so an agent plans with the same code locally and here. A copy: step
         it as you like.
+
+        ``fill`` sets the face-down cards it names, by their ids in the view, to the deck view
+        entries it gives, checked against the view, and the games after keep them (jackdaw
+        0.4.1 and later; the game's ``hidden_cards`` lists what each can be).
 
         It needs jackdaw installed (0.3.2 or later), and plans best with the Arena's own
         release (``spec.engine_version``), whose actions are the ones the Arena offers: it warns
@@ -131,7 +136,7 @@ class ArenaEnv(gymnasium.Env):
         if self._view_game is None:
             self._view_game = ViewGame(self.spec)
             self.view = True
-        return self._view_game.game(self.player_view())
+        return self._view_game.game(self.player_view(), fill)
 
     def _step(
         self, action: int | dict[str, Any]

@@ -793,7 +793,7 @@ export interface components {
             t: number;
             /**
              * View
-             * @description what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card a player can see, face-down cards by id and place only, the deck as the deck view shows it, and the last hand's scoring events; when asked for
+             * @description what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card a player can see, face-down cards by id and place only unless the player has seen them, the deck as the deck view shows it, and the last hand's scoring events; when asked for
              */
             view?: {
                 [key: string]: unknown;
@@ -831,7 +831,7 @@ export interface components {
             t: number;
             /**
              * View
-             * @description what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card a player can see, face-down cards by id and place only, the deck as the deck view shows it, and the last hand's scoring events; when asked for
+             * @description what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card a player can see, face-down cards by id and place only unless the player has seen them, the deck as the deck view shows it, and the last hand's scoring events; when asked for
              */
             view?: {
                 [key: string]: unknown;
@@ -1502,7 +1502,7 @@ export interface components {
             truncated?: boolean | null;
             /**
              * View
-             * @description what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card a player can see, face-down cards by id and place only, the deck as the deck view shows it, and the last hand's scoring events; when asked for
+             * @description what a player sees now (jackdaw.player_view/1, as jackdaw's Game.player_view): every card a player can see, face-down cards by id and place only unless the player has seen them, the deck as the deck view shows it, and the last hand's scoring events; when asked for
              */
             view?: {
                 [key: string]: unknown;
