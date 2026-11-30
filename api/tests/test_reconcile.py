@@ -129,3 +129,51 @@ def test_a_merged_season_moves_here_within_each_budget(client, engine, agents, e
     # The merged season's board is this one's.
     assert client.get("/api/leaderboard", params={"season": merged}).json()["season"] == SEASON
     assert ENGINE_VERSION in SEASONS[SEASON].engines
+
+
+def test_a_retired_track_has_no_budget_and_wrong_voids_come_back(client, engine, agents, ended):
+    """A retired track (red-1-pv) takes no episodes, so reconcile keeps no budget there; and an
+    episode voided as past a budget that is within it after all is restored, with whatever
+    message it held before."""
+    from arena.services.reconcile import OVER_BUDGET
+
+    agent, _ = agents.agent()
+    retired = [ended(agent, 2, track="red-1-pv", verified=False) for _ in range(3)]
+    on_red = ended(agent, 4, verified=False)
+    with engine.begin() as conn:
+        assert not conn.execute(text("SELECT active FROM tracks WHERE key = 'red-1-pv'")).scalar()
+        conn.execute(
+            text("INSERT INTO quotas (agent_id, track, season, used) VALUES (:a, 'red-1', :s, 1)"),
+            {"a": agent.id, "s": SEASON},
+        )
+        # As arena 1.2.0's first reconcile left them: voided as if the track had no budget.
+        conn.execute(
+            text("UPDATE episodes SET status = 'void', engine_error = :w WHERE id = :i"),
+            {"w": OVER_BUDGET, "i": retired[0]},
+        )
+        conn.execute(text("UPDATE episodes SET engine_error = 'boom' WHERE id = :i"), {"i": on_red})
+    # Not replaying (an unchanged engine): the merge and the budgets only.
+    done = client.post("/events", json={"task": "reconcile", "replay": False}).json()
+    assert done["checked"] == 0 and done["voided"] == {} and done["restored"] == 1
+    with engine.connect() as conn:
+        rows = {r.id: r for r in repo.episodes_by_ids(conn, [*retired, on_red])}
+    assert all(rows[e].status == "ended" and rows[e].engine_error is None for e in retired)
+
+    # A board voided past its budget and back keeps the message it held.
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE tracks SET episodes_per_agent = 0 WHERE key = 'red-1'"))
+    try:
+        done = client.post("/events", json={"task": "reconcile", "replay": False}).json()
+        assert done["voided"] == {"over_budget": 1}
+        with engine.connect() as conn:
+            (row,) = repo.episodes_by_ids(conn, [on_red])
+        assert row.status == "void" and row.engine_error == f"{OVER_BUDGET} | boom"
+        assert used(engine, agent.id) == 0
+    finally:
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE tracks SET episodes_per_agent = 500 WHERE key = 'red-1'"))
+    done = client.post("/events", json={"task": "reconcile", "replay": False}).json()
+    assert done["restored"] == 1
+    with engine.connect() as conn:
+        (row,) = repo.episodes_by_ids(conn, [on_red])
+    assert row.status == "ended" and row.engine_error == "boom" and used(engine, agent.id) == 1

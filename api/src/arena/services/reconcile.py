@@ -1,5 +1,5 @@
-"""Bring a season's records in line with the release serving it. Deploys run this once the new
-version takes traffic, when the engine or the season changed; it's safe to run again.
+"""Bring a season's records in line with the release serving it, once the new version takes
+traffic. It's safe to run again.
 
 1. **Merge** the seasons ``SEASONS[season].merged`` lists into it: their episodes and the
    budgets their agents spent.
@@ -10,8 +10,13 @@ version takes traffic, when the engine or the season changed; it's safe to run a
    so it stays on the board. Nothing is voided when a board has more than ``MAX_SHARE`` of its
    episodes ending differently: such a release needs a new season, and the deploy's audit
    stops it before it gets here.
-3. **Keep each board within its budget.** After a merge an agent may have more episodes on a
-   track than its budget: the oldest count, and the rest are voided.
+3. **Keep each board within its budget.** After a merge an agent may have more episodes on an
+   open track than its budget: the oldest count, and the rest are voided. One voided for that
+   which is within the budget after all is restored. (A retired track takes no episodes, so it
+   has no budget to keep: arena 1.2.0's reconcile voided red-1-pv's season-1 episodes as if it
+   had none, and this restores them.)
+
+Deploys run it after every release; it replays the season (step 2) only when the audit ran.
 """
 
 from __future__ import annotations
@@ -28,6 +33,9 @@ from arena.engine.spec import ENGINE_VERSION, SEASONS
 from arena.services.audit import MAX_SHARE, mismatches, worst_share
 
 CHUNK = 500  # episodes moved per transaction (Aurora DSQL caps the rows one may change)
+# Why an episode past its board's budget was voided; one voided so that's within it again (a
+# board whose budget changed, or one voided in error) is restored.
+OVER_BUDGET = "past its board's budget after a merge"
 
 
 def merge(engine: Engine, source: str, season: str) -> dict[str, int]:
@@ -72,35 +80,53 @@ def _void(engine: Engine, rows: list[repo.EpisodeRow], why: str) -> int:
     return voided
 
 
-def over_budget(engine: Engine, season: str) -> list[uuid.UUID]:
-    """The ended episodes past their board's budget, the oldest counting first."""
+def budget_fix(engine: Engine, season: str) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+    """The ended episodes past their board's budget (the oldest count first), and the ones
+    voided for that which are within it after all. Only the open tracks have budgets: a retired
+    track takes no episodes, so no merge can put one past its budget."""
     with engine.connect() as conn:
         budgets = {t.key: t.episodes_per_agent for t in repo.list_tracks(conn)}
-        counted = repo.season_counted(conn, season)
+        counted = repo.season_counted(conn, season, OVER_BUDGET)
     seen: Counter[tuple[uuid.UUID, str]] = Counter()
-    extra = []
+    void, restore = [], []
     for eid, agent_id, track, status in counted:
         seen[(agent_id, track)] += 1
-        if seen[(agent_id, track)] > budgets.get(track, 0) and status == "ended":
-            extra.append(eid)
-    return extra
+        past = track in budgets and seen[(agent_id, track)] > budgets[track]
+        if past and status == "ended":
+            void.append(eid)
+        elif not past and status == "void":
+            restore.append(eid)
+    return void, restore
 
 
-def reconcile(engine: Engine, season: str) -> dict[str, Any]:
+def reconcile(engine: Engine, season: str, *, replay: bool = True) -> dict[str, Any]:
+    """Merge, void what the release plays differently (when ``replay``: it replays the season),
+    and keep each board within its budget."""
     merged = {src: merge(engine, src, season) for src in SEASONS[season].merged}
 
-    checked, wrong = mismatches(engine, season)
+    checked, wrong = mismatches(engine, season) if replay else (0, [])
     worst = worst_share(engine, season, wrong)
     voided: dict[str, int] = defaultdict(int)
     if wrong and worst <= MAX_SHARE:
         why = f"jackdaw {ENGINE_VERSION} plays it differently (reconcile)"
         voided["replayed_differently"] = _void(engine, [row for row, _ in wrong], why)
 
-    extra = over_budget(engine, season)
+    extra, back = budget_fix(engine, season)
     if extra:
         with engine.connect() as conn:
             rows = repo.episodes_by_ids(conn, extra)
-        voided["over_budget"] = _void(engine, rows, "past its board's budget after a merge")
+        voided["over_budget"] = _void(engine, rows, OVER_BUDGET)
+    restored = 0
+    if back:
+        with engine.connect() as conn:
+            rows = repo.episodes_by_ids(conn, back)
+        for row in rows:
+
+            def one(r: repo.EpisodeRow = row) -> bool:
+                with engine.begin() as conn:
+                    return repo.unvoid(conn, r, OVER_BUDGET)
+
+            restored += retrying(one)
 
     return {
         "ok": worst <= MAX_SHARE,
@@ -111,4 +137,5 @@ def reconcile(engine: Engine, season: str) -> dict[str, Any]:
         "failed": len(wrong),
         "worst_share": round(worst, 4),
         "voided": dict(voided),
+        "restored": restored,
     }

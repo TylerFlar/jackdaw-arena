@@ -73,7 +73,7 @@ def events(event: Event, request: Request) -> dict[str, Any]:
     if event.task == "reconcile":
         from arena.services.reconcile import reconcile
 
-        return reconcile(state.engine, SEASON)
+        return reconcile(state.engine, SEASON, replay=bool(params.get("replay", True)))
     if event.task == "janitor":
         done: dict[str, Any] = {"ok": True, **state.episodes.janitor(settings.idle_timeout_s)}
         if settings.baselines_s > 0:
