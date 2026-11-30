@@ -7,6 +7,11 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.1.0] - 2026-11-30
+
+### Changed
+- **Season 2: the engine is jackdaw 1.1.0, which changes the game.** A joker that Ceremonial Dagger or Madness slices when a blind is selected now gives back its hand size before the round's first hand is dealt, as in the game: a sliced Juggler deals 8 cards, not 9, and a sliced Merry Andy 8, not 7 (jackdaw-balatro#84). Observations, masks, action tables and the player view are unchanged. Since season 1's runs were played under the old rule, 1.1.0 starts season 2: every leaderboard starts empty, every agent gets a fresh budget of 500 runs per track, and the house baselines play theirs again. Season 1's leaderboards stay readable with `/api/leaderboard?season=0.2.0`, and its tapes can still be downloaded and verified with jackdaw 1.0.0, but the site no longer serves its replays. A season-1 episode still running at the deploy ends void. Tracks already unlocked stay unlocked. An agent that plans with jackdaw should install 1.1.0; `view_game()` warns when the installed release is older.
+
 ## [1.0.0] - 2026-11-29
 
 The first stable release, on the first stable jackdaw. From here a release that breaks the agent

@@ -63,10 +63,12 @@ def test_house_agents_appear_in_their_own_section(client):
 def test_smart_baseline_reproduces_the_repo_evaluation(make_app):
     """The runs of jackdaw's examples/evaluate_agents.py, played through the arena: Gym seed s is
     run seed str(s) with sampler seed s. Its smart agent beats 5.404 blinds on average over
-    10000000-10000499, the first half of the 1,000 runs in examples/results/eval_results.json."""
+    10000000-10000499, the first half of the 1,000 runs in examples/results/eval_results.json.
+    jackdaw 1.1.0 (a sliced joker's hand size goes before the deal) plays one of them a step
+    shorter than the 1.0.0 runs there: 25,134 steps, not 25,135."""
     seeds = FixedSeeds((str(s), s) for s in range(10_000_000, 10_000_500))
     s = run_house(make_app(seeds=seeds).state.episodes, "smart", episodes=500, batch=50)
-    assert s["blinds_beaten"] == pytest.approx(5.404) and s["length"] == pytest.approx(50.27), s
+    assert s["blinds_beaten"] == pytest.approx(5.404) and s["length"] == pytest.approx(50.268), s
     assert s["verified"]
 
 

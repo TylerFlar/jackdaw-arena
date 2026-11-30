@@ -56,8 +56,11 @@ SEASONS: dict[str, Season] = {
             "1.0.0",
         ),
     ),
+    # jackdaw 1.1.0: a joker Ceremonial Dagger or Madness slices gives back its hand size
+    # before the round's deal (TylerFlar/jackdaw-balatro#84).
+    "1.1.0": Season("1.1.0", "Season 2", ("1.1.0",)),
 }
-SEASON: str = "0.2.0"
+SEASON: str = "1.1.0"
 
 if ENGINE_VERSION not in SEASONS[SEASON].engines:
     raise ImportError(
