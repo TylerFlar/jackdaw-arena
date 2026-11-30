@@ -149,6 +149,10 @@ Terraform creates the resources, and `infra/scripts/deploy.py` releases code int
        --cli-read-timeout 900 --payload '{"task":"house","agent":"smart","episodes":500}' house.json
      ```
 
+     A track that unlocks later gets its baselines from the janitor, which plays them a few
+     minutes at a time (`ARENA_BASELINES_S`). A house run by hand takes a track's key too:
+     `"track":"blue-1"`.
+
 Function settings changed in Terraform (memory, environment) take effect at the next release, when a new version is published.
 
 ## Game art

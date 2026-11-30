@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from "react-router";
 import type { BoardRow, Leaderboard } from "../api/client";
 import { useLeaderboard, useTracks } from "../api/hooks";
-import { runRule, TrackTabs } from "../components/TrackTabs";
+import { TrackPicker } from "../components/TrackPicker";
 import { ago, fixed, interval, pct } from "../lib/format";
 
 const SCORE_HELP = "Average blinds beaten per run: higher is better. ± is the 95% margin of error.";
@@ -10,17 +10,27 @@ export function LeaderboardPage() {
   const [params] = useSearchParams();
   const { data: tracks } = useTracks();
   const track = params.get("track") ?? tracks?.[0]?.key ?? "red-1";
-  const { data: board, isLoading, error, isPlaceholderData } = useLeaderboard(track);
-  const info = tracks?.find((t) => t.key === track);
+  const locked = Boolean(tracks?.find((t) => t.key === track)?.locked);
+  // The first track is open, so its board loads alongside the tracks; another waits to be known
+  // open, since a locked track has no board.
+  const known = tracks !== undefined || !params.has("track");
+  const { data: board, isLoading, error, isPlaceholderData } = useLeaderboard(track, known && !locked);
 
   return (
     <>
       <h1>Leaderboard</h1>
-      {tracks && <TrackTabs tracks={tracks} active={track} to={(key) => `/?track=${encodeURIComponent(key)}`} />}
-      {info && <p className="muted small rule">{runRule(info)}</p>}
-      {error && <p className="error">The leaderboard couldn't load. Try again in a moment.</p>}
-      {isLoading && <p className="muted">Loading…</p>}
-      {board && <Standings board={board} dim={isPlaceholderData} />}
+      {tracks && <TrackPicker tracks={tracks} active={track} to={(key) => `/?track=${encodeURIComponent(key)}`} play />}
+      {locked ? (
+        <section className="panel" aria-label="Standings">
+          <p className="muted">This track is locked, so it has no leaderboard yet.</p>
+        </section>
+      ) : (
+        <>
+          {error && <p className="error">The leaderboard couldn't load. Try again in a moment.</p>}
+          {isLoading && <p className="muted">Loading…</p>}
+          {board && <Standings board={board} dim={isPlaceholderData} />}
+        </>
+      )}
     </>
   );
 }

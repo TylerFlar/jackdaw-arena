@@ -419,36 +419,151 @@ tr:last-child td {
 
 /* --- the leaderboard --------------------------------------------------------------------------- */
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 0.6rem;
+/* Every track as the game lays out decks and stakes: a deck in each column, a stake in each row
+   (the stakes climb, from White at the bottom to Gold at the top). The chosen track's summary sits
+   under the grid. */
+.track-picker {
+  margin-bottom: 1rem;
 }
-.tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  margin-bottom: -1px;
-  border: 1px solid transparent;
-  border-radius: 8px 8px 0 0;
+.track-progress {
+  margin-bottom: 0.4rem;
+}
+.track-grid {
+  width: auto;
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+.track-grid th,
+.track-grid td {
+  padding: 0;
+  border: 0;
+}
+.track-grid th {
   color: var(--ink-2);
+  font-size: 0.72rem;
   font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
 }
-.tab:hover {
+.track-grid .head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.track-grid thead th {
+  vertical-align: bottom;
+  padding: 0 3px 0.2rem;
+}
+.track-grid thead .head {
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.track-grid tbody th {
+  padding-right: 0.5rem;
+}
+/* The stake names stay in view while the grid scrolls sideways (a phone). */
+.track-grid tbody th,
+.track-grid .corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--page);
+}
+.track-grid .icon.stakes {
+  width: 18px;
+  height: 18px;
+  image-rendering: auto;
+}
+.track-grid .icon.centers {
+  width: 18px;
+}
+.track-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.4rem;
+  height: 1.9rem;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+a.track-cell:hover {
+  border-color: var(--accent);
   color: var(--ink);
   text-decoration: none;
 }
-.tab[aria-current="page"] {
-  color: var(--ink);
-  background: var(--surface);
-  border-color: var(--border);
-  border-bottom-color: var(--surface);
+.track-cell.locked {
+  border: 1px dashed var(--grid);
+  background: transparent;
+  color: var(--muted);
 }
-.rule {
-  margin-bottom: 1rem;
+.track-cell.locked .lock {
+  opacity: 0.55;
+}
+.track-cell[aria-current="page"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+/* An open track's cell: its stake's chip, in the chip's colour. */
+.stake-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--stake);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.4);
+}
+.stake-dot[data-stake="1"] {
+  --stake: #f4f3ee;
+}
+.stake-dot[data-stake="2"] {
+  --stake: #e2483f;
+}
+.stake-dot[data-stake="3"] {
+  --stake: #3fa860;
+}
+.stake-dot[data-stake="4"] {
+  --stake: #2b2b2b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.stake-dot[data-stake="5"] {
+  --stake: #3d7fd9;
+}
+.stake-dot[data-stake="6"] {
+  --stake: #8b5bd6;
+}
+.stake-dot[data-stake="7"] {
+  --stake: #ec8a2e;
+}
+.stake-dot[data-stake="8"] {
+  --stake: #d9a72e;
+}
+.track-summary {
+  margin-top: 0.6rem;
+  max-width: 80ch;
+}
+.track-summary p {
+  margin-bottom: 0.3rem;
+}
+.track-summary p:last-child {
+  margin-bottom: 0;
+}
+.track-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.locked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 .standings .agent-cell {
   min-width: 0;

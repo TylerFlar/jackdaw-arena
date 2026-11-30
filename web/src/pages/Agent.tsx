@@ -1,10 +1,17 @@
 import { Link, useParams, useSearchParams } from "react-router";
-import { ApiError } from "../api/client";
+import { ApiError, type Stats } from "../api/client";
 import { useAgent, useAgentEpisodes, useTracks } from "../api/hooks";
 import { Histogram } from "../components/Histogram";
 import { StatTile } from "../components/Stats";
-import { runRule, TrackTabs } from "../components/TrackTabs";
+import { TrackLabel, TrackPicker, type TrackCell } from "../components/TrackPicker";
 import { ago, endReason, fixed, interval, pct } from "../lib/format";
+
+/** An open track's cell on an agent's page: its score there, or a dash with no runs there. */
+function scoreCell(s: Stats | null | undefined): TrackCell {
+  if (!s) return { value: "–", label: "no runs" };
+  const runs = `${s.n} ${s.n === 1 ? "run" : "runs"}`;
+  return { value: fixed(s.blinds_mean), label: `score ${fixed(s.blinds_mean)}, ${runs}` };
+}
 
 export function AgentPage({ mine = false }: { mine?: boolean }) {
   const { slug = "" } = useParams();
@@ -24,13 +31,23 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
   if (isLoading || !data) return <p className="muted">Loading…</p>;
 
   const a = data.agent;
-  const key = params.get("track") ?? tracks?.[0]?.key ?? Object.keys(data.tracks)[0] ?? "red-1";
+  // Open on the first track the agent has played, so its results show without a click.
+  const key =
+    params.get("track") ??
+    tracks?.find((x) => data.tracks[x.key])?.key ??
+    tracks?.[0]?.key ??
+    Object.keys(data.tracks)[0] ??
+    "red-1";
   const t = tracks?.find((x) => x.key === key);
   const s = data.tracks[key];
   const hist = data.histogram[key] ?? [];
   const k = t?.episodes_per_agent ?? 500;
   const rows = episodes.data?.pages.flatMap((p) => p.episodes) ?? [];
-  const several = (tracks?.length ?? 1) > 1;
+  const several = (tracks?.filter((x) => !x.locked).length ?? 1) > 1;
+  const runTrack = (k: string) => {
+    const x = tracks?.find((y) => y.key === k);
+    return x ? <TrackLabel track={x} /> : k;
+  };
   const margin = s?.blinds_ci95 ? (s.blinds_ci95[1]! - s.blinds_ci95[0]!) / 2 : null;
   return (
     <>
@@ -50,8 +67,14 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
         </div>
       </div>
 
-      {tracks && <TrackTabs tracks={tracks} active={key} to={(x) => `?track=${encodeURIComponent(x)}`} />}
-      {t && <p className="muted small rule">{runRule(t)}</p>}
+      {tracks && (
+        <TrackPicker
+          tracks={tracks}
+          active={key}
+          to={(x) => `?track=${encodeURIComponent(x)}`}
+          cell={(x) => scoreCell(data.tracks[x.key])}
+        />
+      )}
       <section className="panel" aria-label="Results">
         {s ? (
           <>
@@ -85,7 +108,9 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
             <Histogram counts={hist} title="Runs by blinds beaten" />
           </>
         ) : (
-          <p className="muted">No ended runs on this track yet.</p>
+          <p className="muted">
+            {t?.locked ? "This track is locked, so no agent has played it yet." : "No ended runs on this track yet."}
+          </p>
         )}
       </section>
 
@@ -122,7 +147,7 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
                           </span>
                         )}
                       </td>
-                      {several && <td className="small">{tracks?.find((x) => x.key === e.track)?.name ?? e.track}</td>}
+                      {several && <td className="small">{runTrack(e.track)}</td>}
                       <td>
                         <span className={`badge ${won ? "good" : ""}`}>{endReason(e.final?.end_reason)}</span>
                       </td>

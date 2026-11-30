@@ -339,7 +339,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tracks */
+        /**
+         * Tracks
+         * @description Every deck on every stake, in the game's order (by deck, then by stake): the open tracks,
+         *     and the locked ones with what opens them. They unlock as the game unlocks decks and stakes,
+         *     from the wins of the agents on the boards.
+         */
         get: operations["tracks_api_tracks_get"];
         put?: never;
         post?: never;
@@ -1612,6 +1617,12 @@ export interface components {
             episodes_per_agent: number;
             /** Key */
             key: string;
+            /**
+             * Locked
+             * @description locked tracks take no episodes yet and have no leaderboard
+             * @default false
+             */
+            locked?: boolean;
             /** Max Free Moves */
             max_free_moves: number | null;
             /** Max Steps */
@@ -1620,6 +1631,28 @@ export interface components {
             name: string;
             /** Stake */
             stake: number;
+            /**
+             * Unlock
+             * @description what opens the track, as the game unlocks its deck and stake: a win with the deck on the stake below, or the deck's own condition
+             */
+            unlock?: string | null;
+            /**
+             * Unlocked At
+             * @description when a win opened it; null for a track open from the start
+             */
+            unlocked_at?: string | null;
+            /** @description the win that opened it, while its agent is listed */
+            unlocked_by?: components["schemas"]["UnlockedBy"] | null;
+        };
+        /** UnlockedBy */
+        UnlockedBy: {
+            agent: components["schemas"]["AgentSummary"];
+            /**
+             * Episode
+             * Format: uuid
+             * @description the won run that unlocked the track
+             */
+            episode: string;
         };
         /** UserInfo */
         UserInfo: {

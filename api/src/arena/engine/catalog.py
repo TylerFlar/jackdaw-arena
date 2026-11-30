@@ -48,6 +48,12 @@ def catalog() -> dict[str, Any]:
     return {"centers": centers, "blinds": blinds, "tags": tags, "stakes": stakes}
 
 
+@cache
+def deck_order() -> dict[str, int]:
+    """Each deck's place in the game's deck select: Red, Blue, Yellow, Green, Black..."""
+    return {k: int(v["order"]) for k, v in data.load("centers").items() if v.get("set") == "Back"}
+
+
 def name_of(key: str | None) -> str:
     if not key:
         return "?"

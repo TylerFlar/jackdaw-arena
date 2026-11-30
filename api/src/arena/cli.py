@@ -1,6 +1,6 @@
 """``arena``: run the service's tasks from a shell (development, or by hand in production).
 
-arena migrate
+arena migrate          # and open the tracks the wins have earned
 arena janitor
 arena house --agent smart --episodes 500
 arena audit
@@ -65,7 +65,11 @@ def main(argv: list[str] | None = None) -> None:
     settings = load_settings()
     engine = make_engine(settings)
     if args.command == "migrate":
-        print(json.dumps({"applied": migrate(engine, dsql=settings.db == "dsql")}))
+        from arena.clock import utcnow
+        from arena.services.unlocks import open_due
+
+        applied = migrate(engine, dsql=settings.db == "dsql")
+        print(json.dumps({"applied": applied, "unlocked": open_due(engine, utcnow())}))
         return
 
     if args.command == "audit":

@@ -4,10 +4,14 @@
 ``smart_agent``, choosing from the same action table the way ``examples/evaluate_agents.py``
 does. It reads the run directly, face-down cards included, so it can only run here and is
 listed as a privileged baseline, never ranked.
+
+``top_up`` plays both on every open track until each has its budget, a few minutes at a time: the
+janitor calls it, so a track gets its baselines soon after it unlocks.
 """
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -145,3 +149,26 @@ def run_house(
         "length": float(np.mean([f["length"] for f in finals])) if finals else 0.0,
         "verified": all(f["verified"] for f in finals),
     }
+
+
+def top_up(service: EpisodeService, seconds: float, batch: int = 32) -> dict[str, int]:
+    """Play the house baselines on the open tracks, in the game's order, until each policy has
+    its track's budget of episodes: a batch at a time, starting none once ``seconds`` have
+    passed. Returns the episodes played, by ``"<track>/<policy>"``."""
+    deadline = time.monotonic() + seconds
+    with service.engine.connect() as conn:
+        tracks = repo.list_tracks(conn)
+    played: dict[str, int] = {}
+    for track in tracks:
+        for policy in POLICIES:
+            agent = house_agent(service, policy)
+            while time.monotonic() < deadline:
+                with service.engine.connect() as conn:
+                    used = repo.quota_used(conn, agent.id).get((track.key, service.season), 0)
+                n = min(batch, track.episodes_per_agent - used)
+                if n <= 0:
+                    break
+                run_house(service, policy, n, track.key, batch=batch, seed=used)
+                key = f"{track.key}/{policy}"
+                played[key] = played.get(key, 0) + n
+    return played

@@ -209,6 +209,11 @@ class Leaderboard(BaseModel):
     house: list[BoardRow]
 
 
+class UnlockedBy(BaseModel):
+    episode: uuid.UUID = Field(description="the won run that unlocked the track")
+    agent: AgentSummary
+
+
 class TrackInfo(BaseModel):
     key: str
     name: str
@@ -218,6 +223,20 @@ class TrackInfo(BaseModel):
     end_on_win: bool
     max_free_moves: int | None
     episodes_per_agent: int
+    locked: bool = Field(
+        False, description="locked tracks take no episodes yet and have no leaderboard"
+    )
+    unlock: str | None = Field(
+        None,
+        description="what opens the track, as the game unlocks its deck and stake: a win with "
+        "the deck on the stake below, or the deck's own condition",
+    )
+    unlocked_at: datetime | None = Field(
+        None, description="when a win opened it; null for a track open from the start"
+    )
+    unlocked_by: UnlockedBy | None = Field(
+        None, description="the win that opened it, while its agent is listed"
+    )
 
 
 class EpisodeSummary(BaseModel):
