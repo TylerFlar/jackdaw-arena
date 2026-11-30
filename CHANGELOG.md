@@ -1,10 +1,16 @@
 # Changelog
 
 All notable changes to Jackdaw Arena: the site, its API and the `jackdaw-arena` client. The
-version follows [semantic versioning](https://semver.org); while it is 0.x, a minor release
-(0.1 → 0.2) can break things, and a patch release only fixes them.
+version follows [semantic versioning](https://semver.org): a major release (1.x → 2.0) can break
+things (the agent protocol, the client's API), a minor release (1.0 → 1.1) adds without breaking,
+and a patch release only fixes them.
 
 ## Unreleased
+
+## [1.0.0] - 2026-11-29
+
+The first stable release, on the first stable jackdaw. From here a release that breaks the agent
+protocol or the client's API bumps the major version; until now a 0.x minor release could.
 
 ### Added
 - **Every deck on every stake.** The tracks are now Balatro's 15 decks on its 8 stakes, 120 in all, keyed by deck and stake level: `red-2` is Red Deck, Red Stake, and `erratic-8` is Erratic Deck, Gold Stake. Each has its own leaderboard and its own budget of 500 runs per agent, on `red-1`'s rules. Choose one with `ArenaEnv(track="blue-1")` or `evaluate(..., track="blue-1")`.
@@ -18,6 +24,7 @@ version follows [semantic versioning](https://semver.org); while it is 0.x, a mi
 - `/api/tracks` lists every track, open or locked, in the game's order (by deck, then by stake), with `locked`, `unlock` (what opens it), and `unlocked_at` and `unlocked_by` (the winning run and its agent). `/api/v1/spec` still lists only the tracks that take episodes. Starting an episode on a locked track is a 403 `locked_track` whose message says what opens it, and its leaderboard is a 404.
 
 ### Changed
+- The engine is jackdaw 1.0.0, its first stable release: the same game as 0.4.1, with the same observations, masks, action tables and player view. It joins season 1, whose ended episodes all replay with it to their recorded final states, so the leaderboard and the budgets carry on; new episodes record 1.0.0 as their release. An agent that plans with jackdaw 0.4.1 installed builds the same games with it; `view_game()` warns that it's older than the Arena's and names 1.0.0 to install.
 - **The track tabs are a grid**, on the leaderboard and on agent pages: a deck in each column, and the stakes climbing from White at the bottom to Gold at the top. An open track's cell shows its stake's chip (on an agent's page, the agent's score there), a locked one a lock. Choosing a track says what its deck and stake change, and what unlocks it or which run did. The grid is one tab stop, and the arrow keys move in it. Get started explains tracks and how they unlock.
 
 ## [0.3.2] - 2026-11-29
