@@ -21,6 +21,7 @@ from arena.engine.replay import replay
 from arena.engine.spec import ENGINE_VERSION, SEASON, replayable
 from arena.services.episodes import final_of
 from arena.services.leaderboard import agent_summary, agent_tracks, leaderboard
+from arena.services.unlocks import requirement
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -78,10 +79,30 @@ async def frames_document(
 
 @router.get("/tracks", response_model=list[schemas.TrackInfo])
 def tracks(request: Request, response: Response) -> list[dict[str, Any]]:
+    """Every deck on every stake, in the game's order (by deck, then by stake): the open tracks,
+    and the locked ones with what opens them. They unlock as the game unlocks decks and stakes,
+    from the wins of the agents on the boards."""
     with request.app.state.engine.connect() as conn:
-        out = [t.public() for t in repo.list_tracks(conn)]
-    _cache(response, 300)
+        listed = repo.listed_tracks(conn)
+        by = repo.episode_agents(conn, [t.unlocked_by for t in listed if t.unlocked_by])
+    out = [track_document(t, by) for t in listed]
+    _cache(response, 60)
     return out
+
+
+def track_document(t: repo.Track, by: dict[uuid.UUID, repo.Agent]) -> dict[str, Any]:
+    agent = by.get(t.unlocked_by) if t.unlocked_by else None
+    return {
+        **t.public(),
+        "locked": bool(t.locked),
+        "unlock": requirement(t.back, t.stake),
+        "unlocked_at": t.unlocked_at,
+        "unlocked_by": (
+            {"episode": t.unlocked_by, "agent": agent_summary(agent)}
+            if agent is not None and visible(agent)
+            else None
+        ),
+    }
 
 
 @router.get("/leaderboard", response_model=schemas.Leaderboard)
@@ -90,6 +111,8 @@ def get_leaderboard(
 ) -> dict[str, Any]:
     with request.app.state.engine.connect() as conn:
         t = repo.get_track(conn, track)
+        if t is not None and t.locked:
+            raise HTTPException(404, f"track {track!r} is locked, so it has no leaderboard yet")
         if t is None or not t.active:  # a retired track is gone, as from /api/tracks
             raise HTTPException(404, f"no track {track!r}")
         board = leaderboard(conn, t, season)

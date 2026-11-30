@@ -46,6 +46,7 @@ from arena.engine.live import (
 )
 from arena.engine.spec import ENGINE_VERSION, SEASON, reward_weights
 from arena.services.seeds import SeedSource
+from arena.services.unlocks import open_due, requirement
 
 log = logging.getLogger("arena.episodes")
 
@@ -280,6 +281,12 @@ class EpisodeService:
             try:
                 with self.engine.begin() as conn:
                     track = repo.get_track(conn, track_key)
+                    if track is not None and track.locked:
+                        raise ProtocolError(
+                            403, "locked_track",
+                            f"track {track_key!r} is locked. What opens it: "
+                            f"{requirement(track.back, track.stake)}",
+                        )  # fmt: skip
                     if track is None or not track.active:
                         raise ProtocolError(404, "unknown_track", f"no track {track_key!r}")
                     existing = {
@@ -353,6 +360,15 @@ class EpisodeService:
             raise ProtocolError(422, "bad_request", f"send 1 to {self.limits.max_batch} steps")
         if len({it.id for it in items}) != len(items):
             raise ProtocolError(422, "bad_request", "each episode may appear once per batch")
+        results = self._step_batch(agent, items, view)
+        on_boards = agent.kind == "user" and not agent.hidden and not agent.unlisted
+        if on_boards and any((r.get("final") or {}).get("won") for r in results):
+            self.unlock()
+        return results
+
+    def _step_batch(
+        self, agent: repo.Agent, items: Sequence[StepItem], view: bool
+    ) -> list[dict[str, Any]]:
         with self._lock:
             for attempt in range(2):
                 try:
@@ -365,6 +381,17 @@ class EpisodeService:
                     if attempt == 1 or not is_serialization_failure(exc):
                         raise
         raise AssertionError("unreachable")
+
+    def unlock(self) -> list[str]:
+        """Open the tracks the wins have earned (``arena.services.unlocks``). After a step it's
+        best effort: the step is already committed, and the janitor tries again."""
+        try:
+            return open_due(self.engine, self.clock())
+        except NEVER_CATCH:
+            raise
+        except Exception as exc:  # noqa: BLE001 - a lost race on DSQL, say
+            log.warning("unlocking tracks: %s: %s", type(exc).__name__, exc)
+            return []
 
     def _step(
         self, agent: repo.Agent, items: Sequence[StepItem], view: bool
@@ -573,13 +600,14 @@ class EpisodeService:
     def janitor(self, idle_s: int, limit: int = 200) -> dict[str, int]:
         """End the episodes idle for over ``idle_s`` seconds: forfeit each, or void the ones this
         release can't continue. Returns how many it ``ended`` and ``voided``. One that fails is
-        logged and left running, unless the database failed, which fails the task."""
+        logged and left running, unless the database failed, which fails the task. First, it
+        opens the tracks the wins have earned that a step didn't (``unlocked``)."""
         from datetime import timedelta
 
         before = self.clock() - timedelta(seconds=idle_s)
         with self.engine.connect() as conn:
             rows = repo.idle_running(conn, before, limit)
-        done = {"ended": 0, "voided": 0}
+        done = {"ended": 0, "voided": 0, "unlocked": len(open_due(self.engine, self.clock()))}
         with self._lock:
             for row in rows:
                 try:

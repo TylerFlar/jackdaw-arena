@@ -15,7 +15,7 @@ from pydantic import SecretStr
 from sqlalchemy import text
 
 from arena.services.seeds import FixedSeeds
-from tests.conftest import bearer
+from tests.conftest import bearer, ended_voided
 
 
 def add_track(engine, key: str, max_steps: int = 2000, budget: int = 500) -> None:
@@ -105,6 +105,46 @@ def test_remote_episode_equals_local_gymnasium_env(make_app, agents, engine, kin
             assert final["ante_reached"] == info["balatro/ante_reached"]
             assert final["rounds_beaten"] == info["balatro/rounds_beaten"]
             assert final["won"] == info["balatro/won"]
+
+
+@pytest.mark.parametrize(
+    ("track", "back", "stake", "hands", "discards"),
+    [("red-2", "b_red", 2, 4, 4), ("blue-1", "b_blue", 1, 5, 3), ("black-5", "b_black", 5, 3, 2)],
+)
+def test_a_track_plays_its_deck_and_stake(
+    make_app, agents, opened, track, back, stake, hands, discards
+):
+    """An episode on a track is the local env on the track's deck and stake: an agent trained
+    with ``BalatroGymnasiumEnv(back_keys=[back], stakes=[stake])`` sees the same game."""
+    opened(track)
+    app = make_app(seeds=FixedSeeds([("77", 77)]))
+    _, token = agents.agent()
+    with TestClient(app) as client:
+        (ep,) = create(client, token, track=track, view=True)
+        assert ep["view"]["run"]["back"] == back and ep["view"]["run"]["stake"] == stake
+        rnd = ep["view"]["current_round"]
+        assert (rnd["hands_left"], rnd["discards_left"]) == (hands, discards)
+        local = BalatroGymnasiumEnv(
+            adapter_factory=DirectAdapter, back_keys=[back], stakes=[stake], max_steps=2000
+        )
+        obs, _ = local.reset(seed=77)
+        assert base64.b64decode(ep["obs"]) == flat(obs)
+        rng = np.random.default_rng(77)
+        t, n_actions = 0, ep["n_actions"]
+        while True:
+            assert local.action_masks().sum() == n_actions
+            a = int(rng.integers(n_actions))
+            obs, reward, term, trunc, info = local.step(a)
+            (r,) = step(client, token, (ep["id"], t, a))
+            assert base64.b64decode(r["obs"]) == flat(obs) and r["reward"] == reward
+            t, n_actions = r["t"], r["n_actions"]
+            if term or trunc:
+                break
+        final = r["final"]
+        assert final["verified"] is True
+        assert final["rounds_beaten"] == info["balatro/rounds_beaten"]
+        tape = client.get(f"/api/episodes/{ep['id']}/tape").json()
+        assert (tape["track"], tape["back"], tape["stake"]) == (track, back, stake)
 
 
 def test_no_cache_and_two_processes_agree_with_one(make_app, agents, settings, engine):
@@ -300,7 +340,7 @@ def test_janitor_ends_idle_episodes(app, agents, clock):
         clock.advance(minutes=5)
         step(client, token, (busy["id"], 0, 0))
         clock.advance(minutes=6)
-        assert app.state.episodes.janitor(idle_s=600) == {"ended": 1, "voided": 0}
+        assert ended_voided(app.state.episodes.janitor(idle_s=600)) == (1, 0)
         r = client.get(f"/api/v1/episodes/{idle['id']}", headers=bearer(token)).json()
         assert r["status"] == "ended" and r["final"]["end_reason"] == "idle"
         assert (

@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     max_tokens_per_agent: int = 3
     max_batch: int = 256
     max_new_episodes: int = 64
+    # Each janitor run (every 15 minutes on the tasks function, whose limit is 900 s) then plays the
+    # house baselines on the open tracks that lack them for about this long. 0: never.
+    baselines_s: int = 420
 
     @property
     def cookie_secure(self) -> bool:

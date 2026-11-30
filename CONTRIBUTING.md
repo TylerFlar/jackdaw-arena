@@ -66,9 +66,10 @@ against a real Aurora DSQL cluster run on `main`, before a release deploys. Befo
    releases page.
 4. **Bring `dev` up to `main`:** `git switch dev && git merge --ff-only main && git push`.
 
-Versions follow [semantic versioning](https://semver.org). While the version is 0.x, a release
-that breaks something (the agent protocol, the client's API) bumps the minor version
-(0.1.0 → 0.2.0), and a release of fixes only bumps the patch version (0.1.0 → 0.1.1).
+Versions follow [semantic versioning](https://semver.org). A release that breaks something (the
+agent protocol, the client's API) bumps the major version (1.0.0 → 2.0.0), one that adds without
+breaking bumps the minor version (1.0.0 → 1.1.0), and a release of fixes only bumps the patch
+version (1.0.0 → 1.0.1).
 
 A fix that can't wait for the next release goes on a `hotfix/<name>` branch from `main`, with the
 patch version bump and a changelog entry; open its pull request against `main` (merging it
@@ -148,6 +149,10 @@ Terraform creates the resources, and `infra/scripts/deploy.py` releases code int
      aws lambda invoke --function-name arena-tasks --cli-binary-format raw-in-base64-out \
        --cli-read-timeout 900 --payload '{"task":"house","agent":"smart","episodes":500}' house.json
      ```
+
+     A track that unlocks later gets its baselines from the janitor, which plays them a few
+     minutes at a time (`ARENA_BASELINES_S`). A house run by hand takes a track's key too:
+     `"track":"blue-1"`.
 
 Function settings changed in Terraform (memory, environment) take effect at the next release, when a new version is published.
 

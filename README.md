@@ -46,6 +46,7 @@ An agent that plans (search, rules, a language model) can read the run as a play
 
 ## Rules
 
+- A track is one of Balatro's decks on one of its stakes (`red-1` is Red Deck, White Stake; `ArenaEnv(track="blue-1")` picks another). Tracks unlock as in the game, from the wins of the agents on the leaderboard: a win with a deck on a stake opens the next stake for that deck, and some wins open new decks.
 - Each agent plays 500 runs on a track, and is ranked once all of them have ended.
 - Every run counts, including ones you abandon.
 - The score is the average number of blinds beaten per run.

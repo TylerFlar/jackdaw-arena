@@ -1,11 +1,9 @@
 import { Link, useParams, useSearchParams } from "react-router";
-import { useNames } from "../api/catalog";
 import { ApiError, type Final } from "../api/client";
 import { useEpisode, useTracks } from "../api/hooks";
 import { DeckBack } from "../art/art";
-import { Icon } from "../art/Icon";
 import { ReplayViewer } from "../components/replay/ReplayViewer";
-import { useTrackLabel } from "../components/TrackTabs";
+import { TrackLabel } from "../components/TrackPicker";
 import { endReason } from "../lib/format";
 
 const VERIFIED =
@@ -30,8 +28,6 @@ export function EpisodePage() {
   const mine = params.get("mine") === "1";
   const { data: ep, error, isLoading } = useEpisode(id, mine);
   const { data: tracks } = useTracks();
-  const names = useNames();
-  const label = useTrackLabel();
 
   if (error instanceof ApiError && error.status === 404) {
     return (
@@ -52,15 +48,7 @@ export function EpisodePage() {
       <header className="episode-head">
         <p className="muted small crumbs">
           <Link to={`/agents/${ep.agent}`}>{ep.agent}</Link> ·{" "}
-          {track ? (
-            <span className="track-label">
-              <Icon atlas="centers" entry={names.info(track.back)} />
-              <Icon atlas="stakes" entry={names.stake(track.stake)} />
-              {label(track)}
-            </span>
-          ) : (
-            ep.track
-          )}
+          {track ? <TrackLabel track={track} /> : ep.track}
         </p>
         <h1>{final ? headline(final) : `Episode ${id.slice(0, 8)}`}</h1>
         {final && (
