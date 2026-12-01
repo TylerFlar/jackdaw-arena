@@ -3784,7 +3784,7 @@
  "info": {
   "description": "Hosted, verifiable evaluation for Balatro agents on the jackdaw engine.",
   "title": "Jackdaw Arena",
-  "version": "1.4.1"
+  "version": "1.4.2"
  },
  "openapi": "3.1.0",
  "paths": {

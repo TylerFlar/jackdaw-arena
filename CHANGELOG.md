@@ -7,6 +7,8 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.4.2] - 2026-11-30
+
 ### Fixed
 - **A message that comes twice in a row pops twice**, as in the game. Baseball Card gives each Uncommon joker X1.5 in turn, saying "X1.5" once for each, but the replay kept the first message up through the second, as one; so did any card saying the same thing twice running. (Until 1.4.0, Baseball Card's message read "X2": the board's rounding, which 1.4.0 fixed.)
 
