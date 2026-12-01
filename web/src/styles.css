@@ -1575,6 +1575,9 @@ dialog::backdrop {
   pointer-events: none;
   z-index: 2;
 }
+.popups > .popup {
+  grid-column: 1;
+}
 .popup {
   font-family: var(--display);
   font-size: 16px;

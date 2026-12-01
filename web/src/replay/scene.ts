@@ -25,7 +25,14 @@ export type Slot = {
 export type Tone = "chips" | "mult" | "xmult" | "money" | "plain" | "tarot";
 
 /** A short text over a card, or over the board when ``card`` is null. */
-export type Popup = { card: number | null; text: string; tone: Tone };
+export type Popup = {
+  card: number | null;
+  text: string;
+  tone: Tone;
+  /** The moment it pops at: the same message twice in a row (Baseball Card's X1.5 for each
+   * Uncommon joker) pops twice, as in the game. */
+  at?: number;
+};
 
 /** The sidebar. */
 export type Hud = {
