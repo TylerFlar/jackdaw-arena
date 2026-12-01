@@ -28,10 +28,11 @@ export function buildTimeline(prev: ReplayFrame, next: ReplayFrame): Beat[] {
   beats.push({ scene: sceneOf(next), ms: MS.rest });
   // Mark the cards each moment brings onto the board.
   let before = ids(sceneOf(prev));
-  return beats.map(({ scene, ms }) => {
+  return beats.map(({ scene, ms }, at) => {
     const marked = mapSlots(scene, (slot) => (before.has(slot.card.id) ? slot : { ...slot, entering: true }));
     before = ids(scene);
-    return { scene: marked, ms };
+    // Each moment's messages are its own, so one repeated in the next moment pops again.
+    return { scene: { ...marked, popups: marked.popups.map((p) => ({ ...p, at })) }, ms };
   });
 }
 
