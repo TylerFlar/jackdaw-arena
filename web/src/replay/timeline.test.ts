@@ -34,7 +34,7 @@ describe("timelines", () => {
     // A joker's effect pops up on the joker, and the scoring cards lift.
     const joker = play.events.find((e) => e.kind === "joker")!;
     const jokerBeat = beats.find((b) => b.scene.popups.some((p) => p.card === joker.card && p.tone === "mult"))!;
-    expect(jokerBeat.scene.popups).toEqual([{ card: joker.card, text: `+${joker.mult} Mult`, tone: "mult" }]);
+    expect(jokerBeat.scene.popups).toMatchObject([{ card: joker.card, text: `+${joker.mult} Mult`, tone: "mult" }]);
     expect(jokerBeat.scene.zones.play.filter((s) => s.raised).map((s) => s.card.id)).toEqual(play.scoring);
     // The total, then the round's score.
     expect(beats.some((b) => b.scene.banner === `${play.hand}: ${next.last_score!.total}`)).toBe(true);
@@ -79,7 +79,7 @@ describe("timelines", () => {
     const trading = prev.jokers.find((j) => j.key === "j_trading")!.id;
     expect(pay).toMatchObject({ kind: "joker", card: trading, dollars: 3 });
     const paid = beats.find((b) => b.scene.popups.length)!;
-    expect(paid.scene.popups).toEqual([{ card: trading, text: "$3", tone: "money" }]);
+    expect(paid.scene.popups).toMatchObject([{ card: trading, text: "$3", tone: "money" }]);
     expect(paid.scene.zones.jokers.find((s) => s.card.id === trading)?.active).toBe(true);
     // The card goes out of the run where it is, not to the discard pile.
     const dissolving = beats.map((b) => b.scene.zones.hand.find((s) => s.card.id === gone!.card)?.leaving).filter(Boolean);
@@ -95,6 +95,20 @@ describe("timelines", () => {
     const inPlay = beats.find((b) => b.scene.zones.play.length > 0)!.scene.zones.play;
     expect(inPlay.every((s) => !s.card.face_down)).toBe(true);
     expect(inPlay.filter((s) => down.includes(s.card.id)).map((s) => s.card.front)).toEqual(revealed.map((c) => c.front));
+  });
+
+  it("pop a message again when it comes twice in a row, as Baseball Card's X1.5 does", () => {
+    // Baseball Card boosts each Uncommon joker in turn: the same message on the same card, twice.
+    const [prev, next] = pairs.play!;
+    const play = prev.outcome!.play!;
+    const by = prev.jokers[0]!.id;
+    const x = (m: number) => ({ ...play.events.at(-1)!, kind: "joker", card: by, target: null, chips: null, mult: null, x_mult: 1.5, hand_mult: m }); // prettier-ignore
+    const last = Number(play.events.at(-1)!.hand_mult);
+    const twice = { ...play, events: [...play.events, x(last * 1.5), x(last * 2.25)] };
+    const beats = buildTimeline({ ...prev, outcome: { ...prev.outcome!, play: twice } }, next);
+    const pops = beats.flatMap((b) => b.scene.popups.filter((p) => p.card === by && p.text === "X1.5"));
+    expect(pops).toHaveLength(2);
+    expect(pops[0]!.at).not.toBe(pops[1]!.at);
   });
 
   it("word a discard's messages as the game does", () => {
