@@ -71,4 +71,28 @@ describe("cards", () => {
     expect(face!.style.backgroundSize).toBe("1300% 400%");
     expect(seal!.style.backgroundPosition).toBe("33.33333333333333% 0%");
   });
+
+  it("draws a debuff as the game's red cross over the card, and an edition under the seal", async () => {
+    server.use(
+      http.get(url("/art/v1/manifest.json"), () => HttpResponse.json(artManifest)),
+      http.get(url("/api/catalog"), () =>
+        HttpResponse.json({ engine_version: "1.2.0", centers: { c_base: { name: "Base Card", set: "Default", pos: [1, 0] } },
+          blinds: {}, tags: {}, stakes: {} }), // prettier-ignore
+      ),
+    );
+    show({ ...base, debuff: true, edition: "foil", seal: "Red" });
+    const name = "A♥, Red seal, foil, debuffed";
+    await waitFor(() => expect(screen.getByRole("img", { name }).querySelector(".sprite")).not.toBeNull());
+    const card = screen.getByRole("img", { name });
+    expect(card).toHaveClass("gcard", "ed-foil", "debuffed");
+    // The card still shows: its face, then the edition, then the seal, then the cross.
+    const parts = [...card.children].map((el) => el.className);
+    expect(parts).toEqual(["face", "fx ed-under", "fx ed-over", "sprite mark", "fx debuff"]);
+    // No padlock (centers 4,0): the debuff isn't a sprite.
+    const cells = [...card.querySelectorAll<HTMLElement>(".sprite")].map((s) => s.style.backgroundPosition);
+    expect(cells).not.toContain("66.66666666666666% 0%");
+    // The effects keep to the card's shape: a mask of its sprite.
+    const fx = card.querySelector<HTMLElement>(".fx.debuff")!;
+    expect(fx.style.maskImage || fx.style.webkitMaskImage).toContain("/art/v1/centers.png");
+  });
 });

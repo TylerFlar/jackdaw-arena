@@ -432,6 +432,8 @@ tr:last-child td {
   margin-bottom: 0.4rem;
 }
 .track-grid {
+  /* Every deck's column is this wide, whatever its name. */
+  --track-col: 3.9rem;
   width: auto;
   border-collapse: separate;
   border-spacing: 3px;
@@ -455,11 +457,21 @@ tr:last-child td {
 }
 .track-grid thead th {
   vertical-align: bottom;
-  padding: 0 3px 0.2rem;
+  padding: 0 0 0.2rem;
 }
 .track-grid thead .head {
   flex-direction: column;
   gap: 0.15rem;
+}
+/* A deck's name never widens its column (Abandoned, Checkered and Anaglyph did, which opened
+   gaps beside their cells): one too long for a font ends in an ellipsis instead. The column's
+   title and the screen-reader text keep the whole name. */
+.track-grid thead .head > [aria-hidden="true"] {
+  max-width: var(--track-col);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
 }
 .track-grid tbody th {
   padding-right: 0.5rem;
@@ -484,7 +496,7 @@ tr:last-child td {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.4rem;
+  width: var(--track-col);
   height: 1.9rem;
   border: 1px solid var(--axis);
   border-radius: 6px;
@@ -808,7 +820,7 @@ a.track-cell:hover {
   border-color: #1b3d69;
 }
 .pcard.debuff {
-  opacity: 0.45;
+  overflow: hidden;
 }
 .pcard.glass {
   background: linear-gradient(135deg, #f7fbff, #dceafc);
@@ -916,8 +928,13 @@ a.track-cell:hover {
   display: block;
   width: var(--card-w);
   aspect-ratio: 71 / 95;
+  /* An edition's or a debuff's blend mixes with the card alone, not the table under it. */
+  isolation: isolate;
 }
-.gcard > .sprite {
+.gcard > .face,
+.gcard > .face > .sprite,
+.gcard > .sprite,
+.gcard > .fx {
   position: absolute;
   inset: 0;
 }
@@ -936,32 +953,139 @@ a.track-cell:hover {
     transform: translateY(-4%);
   }
 }
-/* Editions are shaders in the game: these only suggest them. */
-.gcard.ed-foil {
-  filter: saturate(0.6) brightness(1.06) drop-shadow(0 0 2px #6fa8ff);
+
+/* Editions are shaders in the game (foil.fs, holo.fs, polychrome.fs, negative.fs). These are
+   CSS that look the part: a tint and a moving sheen over the card's face, drawn through the
+   card's own shape (a mask of its sprite), under the seal and stickers as in the game. */
+@property --fx-t {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
-.gcard.ed-holo {
-  filter: saturate(1.25) drop-shadow(0 0 2px #ff6fae);
+/* Foil: the light parts go silver-blue, and bright rings roll out from the middle. */
+.gcard.ed-foil > .face {
+  filter: saturate(0.85) brightness(1.04);
 }
-.gcard.ed-polychrome {
-  animation: polychrome 6s linear infinite;
+.gcard.ed-foil > .ed-under {
+  background: linear-gradient(160deg, #c2d2ff, #93b4ff 50%, #cbd8ff);
+  mix-blend-mode: multiply;
+  opacity: 0.5;
 }
-@keyframes polychrome {
+.gcard.ed-foil > .ed-over {
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      transparent var(--fx-t),
+      rgba(176, 210, 255, 0.5) calc(var(--fx-t) + 2.5%),
+      transparent calc(var(--fx-t) + 5%),
+      transparent calc(var(--fx-t) + 14%)
+    ),
+    linear-gradient(115deg, transparent 35%, rgba(230, 240, 255, 0.6) 48%, transparent 61%);
+  background-size: 100% 100%, 300% 100%;
+  mix-blend-mode: screen;
+  animation: foil-rings 3.2s linear infinite, sheen 4.5s ease-in-out infinite;
+}
+@keyframes foil-rings {
+  to {
+    --fx-t: 14%;
+  }
+}
+@keyframes sheen {
   from {
-    filter: saturate(1.5) hue-rotate(0deg) drop-shadow(0 0 2px #2ad19a);
+    background-position: 0 0, 100% 0;
   }
   to {
-    filter: saturate(1.5) hue-rotate(360deg) drop-shadow(0 0 2px #2ad19a);
+    background-position: 0 0, 0% 0;
   }
 }
-.gcard.ed-negative {
-  filter: invert(1) hue-rotate(180deg) brightness(0.9);
+/* Holographic: the card goes pale and pastel, a rainbow drifting from pink through violet to
+   cyan, behind a fine lattice of coloured lines. */
+.gcard.ed-holo > .face {
+  filter: saturate(1.25) brightness(1.06);
+}
+.gcard.ed-holo > .ed-under {
+  background: linear-gradient(125deg, #ffc4d8, #dcc8ff 30%, #bfeeff 55%, #ffd9bf 80%, #ffc4d8);
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+  animation: drift 5s linear infinite;
+}
+.gcard.ed-holo > .ed-over {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 70, 150, 0.32) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(64deg, rgba(120, 90, 255, 0.26) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-64deg, rgba(60, 190, 255, 0.26) 0 1px, transparent 1px 6px);
+  mix-blend-mode: multiply;
+}
+/* Polychrome: every colour turns through the rainbow, each part of the card its own. */
+.gcard.ed-polychrome > .face {
+  filter: saturate(1.3);
+}
+.gcard.ed-polychrome > .ed-under {
+  background: linear-gradient(120deg, #ff4f6e, #ffbd4f 17%, #d9ff4f 33%, #4fff9a 50%, #4fd5ff 67%, #8a6bff 83%, #ff4f6e);
+  mix-blend-mode: color;
+  opacity: 0.8;
+  animation: drift 6s linear infinite;
+}
+.gcard.ed-polychrome > .ed-over {
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 48%, transparent 61%);
+  background-size: 300% 100%;
+  mix-blend-mode: soft-light;
+  animation: shine 5s ease-in-out infinite;
+}
+/* Negative: the face's lightness turns over and its hues mirror (#jd-negative), and a cold
+   shine crosses it. */
+.gcard.ed-negative > .face {
+  filter: url(#jd-negative);
+}
+.gcard.ed-negative > .ed-under {
+  background: rgba(96, 88, 210, 0.14);
+  mix-blend-mode: screen;
+}
+.gcard.ed-negative > .ed-over {
+  background: linear-gradient(105deg, transparent 30%, rgba(150, 140, 255, 0.45) 45%, rgba(120, 200, 255, 0.3) 52%, transparent 67%);
+  background-size: 300% 100%;
+  mix-blend-mode: screen;
+  animation: shine 5.5s ease-in-out infinite;
+}
+@keyframes drift {
+  to {
+    filter: hue-rotate(360deg);
+  }
+}
+@keyframes shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+/* A debuffed card, as the game's debuff shader draws it: a red cross corner to corner over a
+   dim red veil, the card still showing through. */
+.fx.debuff {
+  --cross: rgba(232, 60, 60, 0.92);
+  background:
+    linear-gradient(to bottom right, transparent 45%, var(--cross) 45% 55%, transparent 55%),
+    linear-gradient(to bottom left, transparent 45%, var(--cross) 45% 55%, transparent 55%),
+    rgba(72, 26, 30, 0.34);
+  pointer-events: none;
+}
+.pcard .fx.debuff {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 @media (prefers-reduced-motion: reduce) {
   .gcard > .soul,
-  .gcard.ed-polychrome {
+  .gcard > .fx {
     animation: none;
   }
+}
+.art-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 .price {
   font-family: var(--display);
@@ -1231,11 +1355,17 @@ dialog::backdrop {
 .hud-blind .reward {
   color: var(--g-money);
 }
+.hud-blind .reward.none {
+  color: rgba(242, 239, 228, 0.7);
+}
 .score-n {
   font-size: 1.6rem;
 }
 .hand-name {
+  position: relative;
+  z-index: 2;
   min-height: 1.3em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 .chips-mult {
   display: flex;
@@ -1260,6 +1390,94 @@ dialog::backdrop {
 }
 .chips-mult .times {
   color: var(--g-mult);
+}
+/* The game's flames (flame_handler): once the hand alone, chips times mult, reaches the blind's
+   score, the chips and the mult burn, blue and red with a yellow lick, higher as the hand
+   grows (--heat, 0 to 1). */
+.burn {
+  position: relative;
+  display: inline-block;
+}
+.burn > :is(.chips, .mult) {
+  position: relative;
+  z-index: 1;
+}
+.on-fire .burn > .chips {
+  box-shadow: 0 0 calc(4px + var(--heat) * 14px) var(--g-chips);
+}
+.on-fire .burn > .mult {
+  box-shadow: 0 0 calc(4px + var(--heat) * 14px) var(--g-mult);
+}
+.flames {
+  --flame: var(--g-chips);
+  --tip: #7fd0ff;
+  --lick: #5ca65e;
+  position: absolute;
+  left: -14%;
+  right: -14%;
+  bottom: 45%;
+  height: calc(22px + var(--heat) * 74px);
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px var(--flame));
+}
+.mult-burn .flames {
+  --flame: var(--g-mult);
+  --tip: #ffb0a0;
+  --lick: #ff7a12;
+}
+/* Each tongue: a flame's outline, the lick at its root and the box's colour up to a pale tip,
+   flickering in place. */
+.flames i {
+  position: absolute;
+  bottom: 0;
+  width: 36%;
+  height: 100%;
+  clip-path: polygon(50% 0%, 60% 18%, 76% 40%, 88% 64%, 84% 86%, 66% 100%, 34% 100%, 16% 86%, 12% 64%, 24% 40%, 40% 18%);
+  background: linear-gradient(to top, var(--lick) 0%, var(--flame) 38%, var(--flame) 70%, var(--tip) 100%);
+  transform-origin: 50% 100%;
+  animation: flicker 0.42s ease-in-out infinite alternate;
+}
+.flames i:nth-child(1) {
+  left: 0%;
+  height: 70%;
+  animation-delay: -0.1s;
+}
+.flames i:nth-child(2) {
+  left: 16%;
+  height: 92%;
+  animation-duration: 0.36s;
+  animation-delay: -0.25s;
+}
+.flames i:nth-child(3) {
+  left: 32%;
+  height: 100%;
+  animation-duration: 0.47s;
+  animation-delay: -0.05s;
+}
+.flames i:nth-child(4) {
+  left: 48%;
+  height: 88%;
+  animation-duration: 0.39s;
+  animation-delay: -0.3s;
+}
+.flames i:nth-child(5) {
+  left: 64%;
+  height: 72%;
+  animation-duration: 0.44s;
+  animation-delay: -0.18s;
+}
+@keyframes flicker {
+  from {
+    transform: scale(1.05, 0.78) skewX(-5deg);
+  }
+  to {
+    transform: scale(0.9, 1.04) skewX(5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flames i {
+    animation: none;
+  }
 }
 .hud-pair {
   display: grid;
@@ -1288,6 +1506,8 @@ dialog::backdrop {
 }
 .table {
   display: grid;
+  /* The column is the board's width, not its cards': a crowded row overlaps its cards. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: 10px;
   min-width: 0;
@@ -1307,9 +1527,11 @@ dialog::backdrop {
   align-items: flex-end;
   gap: 12px;
 }
+/* A row never wraps: past what fits, its cards overlap, each over the one before, as the game's
+   card areas do. A card's slot narrows; the card keeps its size and runs under the next one. */
 .zone-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   align-items: flex-end;
   gap: 6px;
@@ -1330,16 +1552,22 @@ dialog::backdrop {
 }
 .board-card {
   position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.board-card:last-child {
+  flex-shrink: 0;
 }
 .game-board .pcard,
 .game-board .item {
   width: var(--card-w);
   min-height: calc(var(--card-w) * 95 / 71);
 }
+/* Over the card, which can run past its slot in a crowded row: centred on the card itself. */
 .popups {
   position: absolute;
   left: -20px;
-  right: -20px;
+  width: calc(var(--card-w) + 40px);
   top: -12px;
   display: grid;
   justify-items: center;
@@ -1370,6 +1598,9 @@ dialog::backdrop {
 }
 .popup.plain {
   background: #4a4f57;
+}
+.popup.tarot {
+  background: #8867a5;
 }
 .popup.big {
   font-size: 24px;
@@ -1442,6 +1673,9 @@ dialog::backdrop {
 .blind-choice .target {
   color: var(--g-mult);
 }
+.blind-choice .reward b {
+  color: var(--g-money);
+}
 .blind-choice .skip {
   font-size: 0.85rem;
 }
@@ -1495,6 +1729,78 @@ dialog::backdrop {
 .screen .money {
   color: var(--g-money);
   font-size: 20px;
+}
+/* The cash-out screen: the blind's row, a dotted line, then each bonus, and the button. */
+.cash-out {
+  width: min(100%, 380px);
+  gap: 8px;
+}
+.cash-rows {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cash-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.cash-row.row-blind {
+  margin-bottom: 4px;
+  outline: 2px dotted rgba(242, 239, 228, 0.25);
+  outline-offset: 4px;
+}
+.cash-row .what {
+  flex: 1;
+  text-align: left;
+}
+.cash-row .paid {
+  color: var(--g-money);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.cash-row .paid .none,
+.cash-row .saved {
+  color: rgba(242, 239, 228, 0.7);
+  letter-spacing: 0;
+}
+.cash-row .target {
+  color: var(--g-mult);
+}
+.cash-row .hands-n {
+  color: var(--g-chips);
+}
+.cash-row .discards-n {
+  color: var(--g-mult);
+}
+.cash-row .money-n {
+  color: var(--g-money);
+}
+.cash-row .joker-name {
+  color: #fda200;
+}
+.cash-row .icon.blinds {
+  width: 30px;
+  height: 30px;
+}
+.cash-row .icon.tags {
+  width: 26px;
+  height: 26px;
+}
+.cash-total {
+  margin-top: 4px;
+  padding: 6px 18px;
+  border-radius: 8px;
+  background: #f0802a;
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 @media (max-width: 760px) {
   .banner-wrap {

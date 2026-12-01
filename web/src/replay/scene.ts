@@ -22,7 +22,7 @@ export type Slot = {
   entering?: boolean;
 };
 
-export type Tone = "chips" | "mult" | "xmult" | "money" | "plain";
+export type Tone = "chips" | "mult" | "xmult" | "money" | "plain" | "tarot";
 
 /** A short text over a card, or over the board when ``card`` is null. */
 export type Popup = { card: number | null; text: string; tone: Tone };

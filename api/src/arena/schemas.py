@@ -367,6 +367,11 @@ class ReplayCard(CardModel):
 class ReplayBlindChoice(BlindChoice):
     key: str | None
     tag_key: str | None = Field(description="the skip tag's key")
+    dollars: Num | None = Field(
+        None,
+        description="the reward for beating it: 0 when the stake takes it away (from Red Stake "
+        "on, the Small Blind gives no reward money)",
+    )
 
 
 class ReplayShop(BaseModel):
@@ -413,6 +418,9 @@ class PlayOutcome(BaseModel):
     played: list[int] = Field(description="the played cards' ids, in play order")
     scoring: list[int] = Field(description="the ids of the played cards that score")
     events: list[ScoreEventModel]
+    revealed: list[ReplayCard] = Field(
+        [], description="the played cards that were face down, face up: a play turns them over"
+    )
 
 
 class LevelUp(BaseModel):
@@ -422,10 +430,55 @@ class LevelUp(BaseModel):
     mult: Num
 
 
+class DiscardEventModel(BaseModel):
+    """One thing a discard showed: jackdaw's ``DiscardEvent`` (its docs/api.md)."""
+
+    kind: str = Field(description="joker (a joker's message), seal (a Purple Seal's) or destroyed")
+    card: int = Field(
+        description="the card the message shows on: the joker, the sealed card, or the card "
+        "destroyed rather than discarded"
+    )
+    target: int | None = Field(description="the discarded card a joker's message is about")
+    dollars: Num | None = Field(description="money paid")
+    mult: Num | None = Field(description="mult the joker lost (negative)")
+    x_mult: Num | None = Field(description="the joker's x mult now, or (negative) what it lost")
+    note: str | None = Field(description="upgrade, eaten or plus_tarot")
+    shattered: bool = Field(description="the destroyed card was a Glass Card")
+
+
+class DiscardOutcome(BaseModel):
+    cards: list[int] = Field(description="the discarded cards' ids, in the order they go")
+    hook: bool = Field(description="The Hook discarded them, as a hand was played")
+    events: list[DiscardEventModel]
+
+
+class CashOutRowModel(BaseModel):
+    """A row of the cash-out screen: jackdaw's ``CashOutRow`` (its docs/api.md)."""
+
+    kind: str = Field(description="blind, hands, discards, joker, tag or interest")
+    dollars: Num
+    blind: str | None = Field(description="blind: its key")
+    chips: Num | None = Field(description="blind: the score it asked for")
+    saved: bool = Field(description="blind: not beaten; Mr. Bones saved the run")
+    count: Num | None = Field(description="hands or discards left; the $5s interest pays on")
+    per: Num | None = Field(description="money for each hand or discard left, or each $5")
+    max: Num | None = Field(description="interest: the most it pays")
+    card: int | None = Field(description="joker: the joker's id")
+    tag: str | None = Field(description="tag: its key")
+
+
+class CashOutModel(BaseModel):
+    rows: list[CashOutRowModel]
+    total: Num = Field(description="what Cash Out pays")
+
+
 class Outcome(BaseModel):
     """What a frame's action did."""
 
     play: PlayOutcome | None = None
+    discard: DiscardOutcome | None = Field(
+        None, description="a discard's messages and destroyed cards (The Hook's too, on a play)"
+    )
     cash_out: Num | None = Field(None, description="the money the cash out paid")
     level_ups: list[LevelUp] | None = Field(None, description="hands whose level changed")
 
@@ -449,6 +502,9 @@ class ReplayFrame(BaseModel):
     pack_info: PackInfo | None
     tags: list[TagModel]
     last_score: ReplayScore | None
+    round_eval: CashOutModel | None = Field(
+        None, description="in a round's evaluation, the cash-out screen: its rows and total"
+    )
     limits: Limits
     reroll_cost: Num
     deck_size: int

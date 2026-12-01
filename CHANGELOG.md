@@ -7,6 +7,24 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+### Changed
+- **The engine is jackdaw 1.2.0**: the same game as 1.1.0, with the same observations, masks, action tables and player view. What it adds is a record of what a discard and a round's end show, which the replays now draw. It joins season 1, whose ended episodes all replay with it to their recorded final states (the deploy checks each one), so the leaderboards, the budgets and the running episodes carry on; new episodes record 1.2.0 as their release. An agent that plans with jackdaw 1.1.0 builds the same games with it; `view_game()` warns only that it's older.
+
+### Fixed
+- **A Red Stake run's Small Blind no longer looks like it pays.** From Red Stake on, the Small Blind gives no reward money, and the engine never paid one, but a replay's round end showed only what cashing out paid ($3, for three hands left) under "Small Blind defeated". The round's end is now the game's cash-out screen, row by row: the blind and its reward ("No reward" where the stake takes it), $1 for each hand left (and each discard left, on Green Deck), each joker's and tag's money, the interest, and "Cash Out" with the total. While that blind is played the sidebar says "No reward", and the blind-select screen offers each blind's reward as the game does ("Reward: $$$$+"), none for the Small Blind from Red Stake on.
+- **Numbers on the board are the game's own, fractions included.** The board rounded every number to a whole one, so a polychrome Trading Card's "X1.5" read "X2", as did a Steel Card's, Baron's and every other fractional x mult (Ramen's "X1.89" read "X2"), and a hand's mult of 45.4 read 45. Messages now read "X1.5" and "X1.89", and the sidebar writes numbers as the game's does: to two places under 10 and one under 100 ("12.5"), with commas from 1,000, and from 10^11 as "1.235e11".
+- **A debuffed card shows.** A padlock sprite was drawn over it, hiding it entirely; it now shows through a red cross and a dim red veil, as the game's debuff shader draws it.
+- **The track grid's columns are even.** The Abandoned, Checkered and Anaglyph Deck columns were wider than the others, their names being longer than a cell, which opened gaps beside their cells. Every column is now one width.
+
+### Added
+- **Replays look more like the game:**
+  - Editions are drawn on the card's face, under its seal and stickers, as in the game: foil goes silver-blue with rings of light, holographic pale and pastel behind a lattice, polychrome turns each colour through the rainbow, and negative turns the card's lightness over and mirrors its hues (a colour matrix fitted to the game's shader).
+  - The hand catches fire: once a hand's chips times its mult reach the blind's score, the chips and the mult burn, blue and red, higher as the hand grows.
+  - A discard shows what its jokers say: Trading Card's "$3" (and the card it destroys dissolves rather than drops to the pile), Mail-In Rebate's and Faceless Joker's money, Castle's and Burnt Joker's "Upgrade!", Hit the Road's, Yorick's and Ramen's x mult, Green Joker's "-1 Mult", and a Purple Seal's "+1 Tarot". The Hook's discards show as the hand is played.
+  - A card turns over when it flips, and a face-down card that's played (under The House, The Wheel, The Mark or The Fish) turns face up as it goes into the play area, as the game draws it.
+  - A crowded row overlaps its cards in one line, as the game's card areas do, instead of wrapping onto a second.
+- `/api/episodes/{id}/replay` serves what these draw: each blind-select row's `dollars` (its reward), a round's evaluation's `round_eval` (the cash-out screen's rows and total, from jackdaw's `Game.last_cash_out`), a discard's `outcome.discard` (its events, from `Game.last_discard`), and a play's `outcome.play.revealed` (its face-down cards, face up).
+
 ## [1.3.0] - 2026-11-30
 
 ### Changed

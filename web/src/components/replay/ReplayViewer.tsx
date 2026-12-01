@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArtFilters } from "../../art/Sprite";
 import { REPLAY_PAGE, SPEEDS, usePlayer, useSpeed, type Speed } from "../../replay/useReplay";
 import { Board } from "./Board";
 import { StatePanel } from "./StatePanel";
@@ -49,6 +50,7 @@ export function ReplayViewer({ episodeId, mine = false }: { episodeId: string; m
   ).filter((f) => f?.description);
   return (
     <div className="replay">
+      <ArtFilters />
       <section className="panel board-panel" aria-label="Replay">
         <div className="controls">
           <button type="button" onClick={() => p.seek(0)} aria-label="First step" disabled={p.i === 0}>
