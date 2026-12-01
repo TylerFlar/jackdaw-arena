@@ -22,7 +22,8 @@ Every step is safe to rerun, and nothing visitors see changes until step 5:
             the season with it (merge; when the audit ran, void what the release plays
             differently; keep every board within its budget; see arena.services.reconcile)
   6. site   upload web/dist: hashed assets first (immutable), then index.html (no-cache), and
-            invalidate the unhashed files
+            invalidate the unhashed files, the catalog and the episodes' reads (a release can
+            build a replay's frames differently)
   7. smoke  check the site serves the new build through CloudFront; if not, move "live" back
 
 When a step from 3 on fails (an audit that finds too many episodes ending differently, too),
@@ -267,8 +268,9 @@ def upload_site(aws: Aws, cfg: dict[str, str], dist: Path, sha: str) -> None:
     for p in rest:
         put(p, "no-cache" if p.name == "index.html" else "public, max-age=300")
     log(f"uploaded {len(new)} new assets and {len(rest)} other files")
-    # The catalog is cached at the edge for a day, and can change with the release.
-    paths = ["/" + key[p] for p in rest] + ["/api/catalog"]
+    # The catalog is cached at the edge for a day, and an ended episode's reads for good: the
+    # release can change either (a replay's frames are built by its code and its jackdaw).
+    paths = ["/" + key[p] for p in rest] + ["/api/catalog", "/api/episodes/*"]
     aws.cf.create_invalidation(
         DistributionId=cfg["DISTRIBUTION_ID"],
         InvalidationBatch={

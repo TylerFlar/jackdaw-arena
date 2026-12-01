@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { createReadStream, statSync } from "node:fs";
+import { createReadStream, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
@@ -41,8 +41,14 @@ function localArt(): Plugin {
   };
 }
 
+// The release, which the site sends with its replay requests (src/replay/useReplay.ts).
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as {
+  version: string;
+};
+
 export default defineConfig({
   plugins: [react(), localArt()],
+  define: { __ARENA_VERSION__: JSON.stringify(version) },
   server: { port: 5173, proxy },
   preview: { port: 4173, host: true, proxy },
   build: { sourcemap: true },
