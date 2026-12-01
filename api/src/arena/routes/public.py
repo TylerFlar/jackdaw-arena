@@ -259,6 +259,11 @@ async def episode_replay(
     episode_id: uuid.UUID,
     start: int = Query(0, ge=0, alias="from"),
     limit: int = Query(200, ge=1, le=200),
+    v: str | None = Query(
+        None,
+        description="the site's release: frames are cached for good, so a release that builds "
+        "them differently asks for them by its own",
+    ),
 ) -> dict[str, Any]:
     """The frames with every card's id and each action's outcome: a play's scoring events,
     a cash out's money, changed hand levels."""

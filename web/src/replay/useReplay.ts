@@ -7,6 +7,11 @@ import { buildTimeline } from "./timeline";
 
 export const REPLAY_PAGE = 200;
 
+/** The release whose frames the site draws. An ended episode's frames are cached for good, by
+ * browsers and at the edge, but a release can build them differently (new fields, a new
+ * engine): asking by the release keeps a browser from reusing frames an older one built. */
+export const REPLAY_VERSION = __ARENA_VERSION__;
+
 /** The replay's frames around frame ``i``: its page, the next frame's, and the page after
  * once ``i`` nears the end of its own. The frame count comes from the server: a tape can be
  * shorter than the episode's step count. */
@@ -19,7 +24,7 @@ export function useReplayFrames(id: string, mine: boolean, i: number) {
       queryKey: ["replay", id, p, mine],
       staleTime: Infinity,
       queryFn: () => {
-        const params = { path: { episode_id: id }, query: { from: p * REPLAY_PAGE, limit: REPLAY_PAGE } };
+        const params = { path: { episode_id: id }, query: { from: p * REPLAY_PAGE, limit: REPLAY_PAGE, v: REPLAY_VERSION } };
         return unwrap(
           mine
             ? api.GET("/api/me/episodes/{episode_id}/replay", { params })

@@ -4139,6 +4139,24 @@
        "title": "Limit",
        "type": "integer"
       }
+     },
+     {
+      "description": "the site's release: frames are cached for good, so a release that builds them differently asks for them by its own",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "the site's release: frames are cached for good, so a release that builds them differently asks for them by its own",
+       "title": "V"
+      }
      }
     ],
     "responses": {
@@ -4704,6 +4722,24 @@
        "minimum": 1,
        "title": "Limit",
        "type": "integer"
+      }
+     },
+     {
+      "description": "the site's release: frames are cached for good, so a release that builds them differently asks for them by its own",
+      "in": "query",
+      "name": "v",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "the site's release: frames are cached for good, so a release that builds them differently asks for them by its own",
+       "title": "V"
       }
      }
     ],
