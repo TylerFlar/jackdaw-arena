@@ -7,6 +7,8 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.4.1] - 2026-11-30
+
 ### Fixed
 - **A replay watched before 1.4.0 still showed as before it.** An ended episode's replay is cached for good, in browsers and at the edge, so one opened before the release kept its old frames: no cash-out screen, no blind rewards, no discard messages. The site now asks for a replay by its release (`v` on `/api/episodes/{id}/replay`), and each deploy clears the edge's copies of the episodes' reads, so every replay is built by the release that serves it.
 
