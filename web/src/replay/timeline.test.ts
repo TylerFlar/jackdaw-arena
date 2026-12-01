@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ReplayFrame } from "../api/client";
+import type { DiscardEvent, ReplayFrame } from "../api/client";
 import fixtures from "./fixtures.json";
 import { locate, sceneOf, ZONES } from "./scene";
-import { atRest, buildTimeline, type Beat } from "./timeline";
+import { atRest, buildTimeline, discardPopups, type Beat } from "./timeline";
 
 // Real frames from jackdaw's smart agent on seed SAMPLE42 (api/src/arena/engine/replay.py):
 // each entry is a frame and the one its action leads to.
@@ -71,6 +71,44 @@ describe("timelines", () => {
     const [planet, used] = timeline("level_up");
     const up = used.outcome!.level_ups![0]!;
     expect(planet.some((b) => b.scene.banner?.includes(`${up.hand} level ${up.level}`))).toBe(true);
+  });
+
+  it("discard with a Trading Card: $3 on the joker, then the card dissolves rather than drops", () => {
+    const [beats, prev] = timeline("trading_card");
+    const [pay, gone] = prev.outcome!.discard!.events;
+    const trading = prev.jokers.find((j) => j.key === "j_trading")!.id;
+    expect(pay).toMatchObject({ kind: "joker", card: trading, dollars: 3 });
+    const paid = beats.find((b) => b.scene.popups.length)!;
+    expect(paid.scene.popups).toEqual([{ card: trading, text: "$3", tone: "money" }]);
+    expect(paid.scene.zones.jokers.find((s) => s.card.id === trading)?.active).toBe(true);
+    // The card goes out of the run where it is, not to the discard pile.
+    const dissolving = beats.map((b) => b.scene.zones.hand.find((s) => s.card.id === gone!.card)?.leaving).filter(Boolean);
+    expect(dissolving.length).toBeGreaterThan(0);
+    expect(new Set(dissolving)).toEqual(new Set(["dissolve"]));
+  });
+
+  it("play face-down cards: they turn over as they go into the play area", () => {
+    const [beats, prev] = timeline("face_down_play");
+    const down = prev.hand.filter((c) => c.face_down).map((c) => c.id);
+    const revealed = prev.outcome!.play!.revealed!;
+    expect(revealed.map((c) => c.id).sort()).toEqual(down.filter((id) => prev.outcome!.play!.played.includes(id)).sort());
+    const inPlay = beats.find((b) => b.scene.zones.play.length > 0)!.scene.zones.play;
+    expect(inPlay.every((s) => !s.card.face_down)).toBe(true);
+    expect(inPlay.filter((s) => down.includes(s.card.id)).map((s) => s.card.front)).toEqual(revealed.map((c) => c.front));
+  });
+
+  it("word a discard's messages as the game does", () => {
+    const ev = (over: Partial<DiscardEvent>): DiscardEvent => ({
+      kind: "joker", card: 1, target: null, dollars: null, mult: null, x_mult: null, note: null, shattered: false, ...over,
+    }); // prettier-ignore
+    const text = (over: Partial<DiscardEvent>) => discardPopups(ev(over)).map((p) => p.text);
+    expect(text({ dollars: 5 })).toEqual(["$5"]);
+    expect(text({ mult: -1 })).toEqual(["-1 Mult"]);
+    expect(text({ x_mult: 1.5 })).toEqual(["X1.5 Mult"]);
+    expect(text({ x_mult: -0.01 })).toEqual(["-X0.01 Mult"]);
+    expect(text({ note: "upgrade" })).toEqual(["Upgrade!"]);
+    expect(text({ note: "eaten" })).toEqual(["Eaten!"]);
+    expect(discardPopups(ev({ kind: "seal", note: "plus_tarot" }))).toEqual([{ card: 1, text: "+1 Tarot", tone: "tarot" }]);
   });
 
   it("give every card one place at a time", () => {

@@ -691,6 +691,69 @@ export interface components {
             /** Suit */
             suit: string | null;
         };
+        /** CashOutModel */
+        CashOutModel: {
+            /** Rows */
+            rows: components["schemas"]["CashOutRowModel"][];
+            /**
+             * Total
+             * @description what Cash Out pays
+             */
+            total: number | string;
+        };
+        /**
+         * CashOutRowModel
+         * @description A row of the cash-out screen: jackdaw's ``CashOutRow`` (its docs/api.md).
+         */
+        CashOutRowModel: {
+            /**
+             * Blind
+             * @description blind: its key
+             */
+            blind: string | null;
+            /**
+             * Card
+             * @description joker: the joker's id
+             */
+            card: number | null;
+            /**
+             * Chips
+             * @description blind: the score it asked for
+             */
+            chips: number | string | null;
+            /**
+             * Count
+             * @description hands or discards left; the $5s interest pays on
+             */
+            count: number | string | null;
+            /** Dollars */
+            dollars: number | string;
+            /**
+             * Kind
+             * @description blind, hands, discards, joker, tag or interest
+             */
+            kind: string;
+            /**
+             * Max
+             * @description interest: the most it pays
+             */
+            max: number | string | null;
+            /**
+             * Per
+             * @description money for each hand or discard left, or each $5
+             */
+            per: number | string | null;
+            /**
+             * Saved
+             * @description blind: not beaten; Mr. Bones saved the run
+             */
+            saved: boolean;
+            /**
+             * Tag
+             * @description tag: its key
+             */
+            tag: string | null;
+        };
         /** Catalog */
         Catalog: {
             /** Blinds */
@@ -735,6 +798,67 @@ export interface components {
              * @description the cell of a floating layer drawn over it (legendary jokers)
              */
             soul?: number[] | null;
+        };
+        /**
+         * DiscardEventModel
+         * @description One thing a discard showed: jackdaw's ``DiscardEvent`` (its docs/api.md).
+         */
+        DiscardEventModel: {
+            /**
+             * Card
+             * @description the card the message shows on: the joker, the sealed card, or the card destroyed rather than discarded
+             */
+            card: number;
+            /**
+             * Dollars
+             * @description money paid
+             */
+            dollars: number | string | null;
+            /**
+             * Kind
+             * @description joker (a joker's message), seal (a Purple Seal's) or destroyed
+             */
+            kind: string;
+            /**
+             * Mult
+             * @description mult the joker lost (negative)
+             */
+            mult: number | string | null;
+            /**
+             * Note
+             * @description upgrade, eaten or plus_tarot
+             */
+            note: string | null;
+            /**
+             * Shattered
+             * @description the destroyed card was a Glass Card
+             */
+            shattered: boolean;
+            /**
+             * Target
+             * @description the discarded card a joker's message is about
+             */
+            target: number | null;
+            /**
+             * X Mult
+             * @description the joker's x mult now, or (negative) what it lost
+             */
+            x_mult: number | string | null;
+        };
+        /** DiscardOutcome */
+        DiscardOutcome: {
+            /**
+             * Cards
+             * @description the discarded cards' ids, in the order they go
+             */
+            cards: number[];
+            /** Events */
+            events: components["schemas"]["DiscardEventModel"][];
+            /**
+             * Hook
+             * @description The Hook discarded them, as a hand was played
+             */
+            hook: boolean;
         };
         /** EpisodeCreate */
         EpisodeCreate: {
@@ -1122,6 +1246,8 @@ export interface components {
              * @description the money the cash out paid
              */
             cash_out?: number | string | null;
+            /** @description a discard's messages and destroyed cards (The Hook's too, on a play) */
+            discard?: components["schemas"]["DiscardOutcome"] | null;
             /**
              * Level Ups
              * @description hands whose level changed
@@ -1166,6 +1292,12 @@ export interface components {
              */
             played: number[];
             /**
+             * Revealed
+             * @description the played cards that were face down, face up: a play turns them over
+             * @default []
+             */
+            revealed?: components["schemas"]["ReplayCard"][];
+            /**
              * Scoring
              * @description the ids of the played cards that score
              */
@@ -1180,6 +1312,11 @@ export interface components {
         };
         /** ReplayBlindChoice */
         ReplayBlindChoice: {
+            /**
+             * Dollars
+             * @description the reward for beating it: 0 when the stake takes it away (from Red Stake on, the Small Blind gives no reward money)
+             */
+            dollars?: number | string | null;
             /** Key */
             key: string | null;
             /** Name */
@@ -1287,6 +1424,8 @@ export interface components {
             reroll_cost: number | string;
             /** Round */
             round: number;
+            /** @description in a round's evaluation, the cash-out screen: its rows and total */
+            round_eval?: components["schemas"]["CashOutModel"] | null;
             shop: components["schemas"]["ReplayShop"];
             /** Tags */
             tags: components["schemas"]["TagModel"][];

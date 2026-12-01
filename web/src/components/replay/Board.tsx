@@ -1,7 +1,8 @@
 import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "motion/react";
+import { useState } from "react";
 import type { CardModel } from "../../api/client";
 import type { Popup, Scene, Slot, Zone } from "../../replay/scene";
-import { num } from "../../lib/format";
+import { luaNum } from "../../lib/format";
 import { GameCard } from "../PlayingCard";
 import { BlindChoices, GameOver, RoundEval } from "./Screens";
 import { Sidebar } from "./Sidebar";
@@ -26,7 +27,7 @@ export function Board({ scene, animating, speed }: { scene: Scene; animating: bo
             <div className="shop-extras">
               {row("vouchers", "Vouchers", true)}
               {row("boosters", "Packs", true)}
-              <span className="reroll">Reroll ${num(f.reroll_cost)}</span>
+              <span className="reroll">Reroll ${luaNum(f.reroll_cost)}</span>
             </div>
           </div>
         );
@@ -110,11 +111,18 @@ function Row({ zone, label, slots, popups, price }: {
   );
 }
 
-/** A card: it comes in when it's new to the board, and otherwise moves from where it was. */
+/** A card: it comes in when it's new to the board, and otherwise moves from where it was. It
+ * turns over when it goes face down or comes face up (The House's draw, a played card). Only
+ * its place animates, never its size: in a crowded row the cards overlap, as in the game. */
 function BoardCard({ slot, popups, price }: { slot: Slot; popups: Popup[]; price: boolean }) {
   const { leaving } = slot;
+  const down = slot.card.face_down;
+  // The turns this card has made on the board: each one turns the face over again.
+  const [face, setFace] = useState({ down, turns: 0 });
+  if (face.down !== down) setFace({ down, turns: face.turns + 1 });
   return (
     <motion.div
+      layout="position"
       layoutId={`card-${slot.card.id}`}
       className="board-card"
       data-card={slot.card.id}
@@ -126,7 +134,14 @@ function BoardCard({ slot, popups, price }: { slot: Slot; popups: Popup[]; price
         rotate: leaving === "shatter" ? 8 : 0,
       }}
     >
-      <GameCard card={slot.card} price={price} />
+      <motion.div
+        key={face.turns}
+        className="turn"
+        initial={face.turns ? { rotateY: 90 } : false}
+        animate={{ rotateY: 0 }}
+      >
+        <GameCard card={slot.card} price={price} />
+      </motion.div>
       <div className="popups">
         <AnimatePresence>
           {popups.map((p, k) => (

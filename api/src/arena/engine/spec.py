@@ -66,6 +66,9 @@ SEASONS: dict[str, Season] = {
             # round's deal (TylerFlar/jackdaw-balatro#84): 4 of the agents' 4,409 episodes end
             # differently, and are voided.
             "1.1.0",
+            # 1.1.0's game, recording what a discard and a round's end show for the replays
+            # (TylerFlar/jackdaw-balatro#86).
+            "1.2.0",
         ),
         # Arena 1.1.0 started a season "1.1.0" for jackdaw 1.1.0; it rejoined season 1.
         merged=("1.1.0",),

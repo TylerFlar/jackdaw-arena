@@ -2,7 +2,7 @@ import type { CardModel } from "../api/client";
 import { useNames } from "../api/catalog";
 import { useArt, useDeckBack, type Art } from "../art/art";
 import { cardArt, type CardArt } from "../art/cells";
-import { Sprite } from "../art/Sprite";
+import { maskStyle, Sprite } from "../art/Sprite";
 import { num } from "../lib/format";
 import { enhancement, isPlayingCard, isRed, rankLabel, suitGlyph, wikiUrl } from "../lib/cards";
 
@@ -39,6 +39,7 @@ export function GameCard({ card, price }: { card: CardModel; price?: boolean }) 
         <span className="corner">{rankLabel(card.rank)}</span>
         <span className="suit">{suitGlyph(card.suit)}</span>
         {card.seal && <span className={`mark seal-${card.seal}`} />}
+        {card.debuff && <span className="fx debuff" />}
       </div>
     );
   }
@@ -76,17 +77,37 @@ export function describe(card: CardModel, name: string): string {
   return [head, ...extras].join(", ");
 }
 
+/** The editions the game draws with a shader over the card's face. */
+const EDITIONS = new Set(["foil", "holo", "polychrome", "negative"]);
+
+/** A card from the game's sprites, drawn in the game's order (`Card:draw`): its face (the
+ * center, and a playing card's rank and suit), the edition's shader over the face, the seal and
+ * stickers, a legendary's floating face, and a debuffed card's red cross and veil on top. */
 function ArtCard({ art, drawn, card, name, price }: {
   art: Art; drawn: CardArt; card: CardModel; name: string; price?: boolean;
 }) { // prettier-ignore
   const label = describe(card, name);
-  const classes = ["gcard", card.edition ? `ed-${card.edition}` : "", drawn.scale ? "wee" : ""].filter(Boolean);
+  const edition = card.edition && EDITIONS.has(card.edition) ? card.edition : null;
+  const classes = ["gcard", edition && `ed-${edition}`, drawn.scale && "wee", card.debuff && "debuffed"];
+  const mask = maskStyle(art, drawn.face[0]!);
   const face = (
-    <span className={classes.join(" ")} role="img" aria-label={label} title={label}>
-      {drawn.layers.map((cell, i) => (
-        <Sprite key={i} art={art} cell={cell} />
+    <span className={classes.filter(Boolean).join(" ")} role="img" aria-label={label} title={label}>
+      <span className="face">
+        {drawn.face.map((cell, i) => (
+          <Sprite key={i} art={art} cell={cell} />
+        ))}
+      </span>
+      {edition && (
+        <>
+          <span className="fx ed-under" style={mask} />
+          <span className="fx ed-over" style={mask} />
+        </>
+      )}
+      {drawn.marks.map((cell, i) => (
+        <Sprite key={i} art={art} cell={cell} className="mark" />
       ))}
       {drawn.soul && <Sprite art={art} cell={drawn.soul} className="soul" />}
+      {card.debuff && <span className="fx debuff" style={mask} />}
     </span>
   );
   const linked = !card.face_down && !isPlayingCard(card);

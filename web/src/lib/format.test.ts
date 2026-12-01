@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { niceTicks, roundedTop } from "../components/Histogram";
-import { ago, endReason, interval, num, pct } from "./format";
+import { ago, endReason, gameNum, interval, luaNum, num, pct } from "./format";
 
 describe("format", () => {
   it("shows game numbers, including overflowed scores", () => {
@@ -8,6 +8,21 @@ describe("format", () => {
     expect(num(2.5e7)).toBe("25M");
     expect(num("inf")).toBe("∞");
     expect(num(null)).toBe("-");
+  });
+  it("writes the board's numbers as the game does", () => {
+    // The HUD (number_format): fractions to 2 places under 10, 1 under 100, none from 100.
+    expect(gameNum(1.5)).toBe("1.50");
+    expect(gameNum(12.5)).toBe("12.5");
+    expect(gameNum(150.6)).toBe("151");
+    expect(gameNum(1234567)).toBe("1,234,567");
+    expect(gameNum(123456789012)).toBe("1.235e11");
+    expect(gameNum("inf")).toBe("naneinf");
+    expect(gameNum(-12)).toBe("-12");
+    // The messages (Lua's tostring): "X1.5", "+10".
+    expect(luaNum(1.5)).toBe("1.5");
+    expect(luaNum(0.01)).toBe("0.01");
+    expect(luaNum(1000)).toBe("1000");
+    expect(luaNum(0.1 + 0.2)).toBe("0.3");
   });
   it("formats intervals and percentages", () => {
     expect(interval([4.27, 4.77])).toBe("4.27 – 4.77");

@@ -10,6 +10,34 @@ export function num(x: Num): string {
   return Math.abs(x) >= 1e6 ? compact.format(x) : whole.format(x);
 }
 
+/** A number as the game's HUD writes it (`number_format`, misc_functions.lua:956-965): a whole
+ * number with commas; a fraction to two places under 10, one under 100, none from 100; from
+ * 10^11, as "1.234e11". An overflowed score is the game's famous "naneinf". */
+export function gameNum(x: Num): string {
+  if (x === null || x === undefined) return "-";
+  if (typeof x === "string") return x === "inf" ? "naneinf" : x === "-inf" ? "-naneinf" : x;
+  if (!Number.isFinite(x)) return Number.isNaN(x) ? "nan" : x > 0 ? "naneinf" : "-naneinf";
+  if (x >= 1e11) {
+    const lead = Number(x.toPrecision(4));
+    const fac = Math.floor(Math.log10(lead));
+    return `${(lead / 10 ** fac).toFixed(3)}e${fac}`;
+  }
+  const digits = Number.isInteger(x) || Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 10 ? 1 : 2;
+  const [whole, frac] = Math.abs(x).toFixed(digits).split(".");
+  const grouped = whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${x < 0 ? "-" : ""}${grouped}${frac ? `.${frac}` : ""}`;
+}
+
+/** A number as the game's messages write it ("X1.5", "+10", "$3"): Lua's own, 14 significant
+ * digits at most, no commas. */
+export function luaNum(x: Num): string {
+  if (x === null || x === undefined) return "-";
+  if (typeof x === "string") return x;
+  if (!Number.isFinite(x)) return Number.isNaN(x) ? "nan" : x > 0 ? "inf" : "-inf";
+  if (Number.isInteger(x) && Math.abs(x) < 1e15) return String(x);
+  return String(Number(x.toPrecision(14)));
+}
+
 export function fixed(x: number | null | undefined, digits = 2): string {
   return x === null || x === undefined ? "-" : x.toFixed(digits);
 }
