@@ -1,5 +1,5 @@
-import type { PlayOutcome, ReplayFrame, ScoreEvent } from "../api/client";
-import { num } from "../lib/format";
+import type { DiscardEvent, DiscardOutcome, PlayOutcome, ReplayCard, ReplayFrame, ScoreEvent } from "../api/client";
+import { gameNum, luaNum } from "../lib/format";
 import { addNum, mapSlots, sceneOf, ZONES, type Popup, type Scene } from "./scene";
 
 /** One moment of an action playing out: the scene, and how long it holds at 1×. */
@@ -40,7 +40,7 @@ export function atRest(scene: Scene): Scene {
   return mapSlots(scene, ({ entering: _, ...slot }) => slot);
 }
 
-const isId = (x: number | undefined): x is number => typeof x === "number";
+const isId = (x: number | null | undefined): x is number => typeof x === "number";
 
 /** The hand cards an action selected, by position. */
 function selected(prev: ReplayFrame): Set<number> {
@@ -64,8 +64,10 @@ function playHand(prev: ReplayFrame, next: ReplayFrame): Beat[] {
   const beats: Beat[] = [{ scene: s, ms: MS.raise }];
   if (!play) return beats;
 
-  // Into the play area, in play order.
-  const cards = new Map(prev.hand.map((c) => [c.id, c]));
+  // Into the play area, in play order. A face-down card turns over as it goes, as the game
+  // draws it face up.
+  const cards = new Map<number, ReplayCard>(prev.hand.map((c) => [c.id, c]));
+  for (const c of play.revealed ?? []) cards.set(c.id, c);
   s = {
     ...s,
     zones: {
@@ -79,6 +81,10 @@ function playHand(prev: ReplayFrame, next: ReplayFrame): Beat[] {
   };
   beats.push({ scene: s, ms: MS.move });
 
+  // The Hook discards from the hand before the hand scores.
+  const hook = prev.outcome?.discard;
+  if (hook?.hook) s = discardBeats(s, hook, beats, true);
+
   for (const e of play.events) {
     const [base, beat] = eventBeat(s, e, play);
     s = base;
@@ -87,7 +93,7 @@ function playHand(prev: ReplayFrame, next: ReplayFrame): Beat[] {
 
   // The total, then the round's score.
   const total = next.last_score?.total ?? 0;
-  s = { ...settle(s), banner: `${play.hand}: ${num(total)}` };
+  s = { ...settle(s), banner: `${play.hand}: ${gameNum(total)}` };
   beats.push({ scene: s, ms: MS.total });
   s = { ...s, banner: null, hud: { ...s.hud, score: addNum(prev.chips, total) } };
   beats.push({ scene: s, ms: MS.score });
@@ -149,7 +155,7 @@ function eventBeat(s: Scene, e: ScoreEvent, play: PlayOutcome): [Scene, Beat] {
       popups.push(...effectPopups(e));
   }
   base = { ...base, hud: { ...base.hud, hand } };
-  const pulse = new Set([e.card, e.target].filter((x): x is number => typeof x === "number"));
+  const pulse = new Set([e.card, e.target].filter(isId));
   const shown = { ...mapSlots(base, (slot) => (pulse.has(slot.card.id) ? { ...slot, active: true } : slot)), popups, banner };
   return [base, { scene: shown, ms }];
 }
@@ -158,25 +164,75 @@ function eventBeat(s: Scene, e: ScoreEvent, play: PlayOutcome): [Scene, Beat] {
 export function effectPopups(e: ScoreEvent): Popup[] {
   const card = e.card ?? null;
   const out: Popup[] = [];
-  if (e.chips != null) out.push({ card, text: `+${num(e.chips)}`, tone: "chips" });
-  if (e.mult != null) out.push({ card, text: `+${num(e.mult)} Mult`, tone: "mult" });
-  if (e.x_mult != null) out.push({ card, text: `X${num(e.x_mult)}`, tone: "xmult" });
+  if (e.chips != null) out.push({ card, text: `+${luaNum(e.chips)}`, tone: "chips" });
+  if (e.mult != null) out.push({ card, text: `+${luaNum(e.mult)} Mult`, tone: "mult" });
+  if (e.x_mult != null) out.push({ card, text: `X${luaNum(e.x_mult)}`, tone: "xmult" });
   if (e.dollars != null) out.push({ card, text: money(e.dollars), tone: "money" });
   if (e.swap) out.push({ card, text: "Swap!", tone: "plain" });
   return out;
 }
 
+const NOTES: Record<string, Popup["text"]> = { upgrade: "Upgrade!", eaten: "Eaten!", plus_tarot: "+1 Tarot" };
+
+/** The game's message for something a discard did: "$3", "-1 Mult", "X1.5 Mult", "-X0.01
+ * Mult", "Upgrade!", "Eaten!", "+1 Tarot". */
+export function discardPopups(e: DiscardEvent): Popup[] {
+  const card = e.card;
+  const out: Popup[] = [];
+  if (e.dollars != null) out.push({ card, text: money(e.dollars), tone: "money" });
+  if (e.mult != null) out.push({ card, text: `${signed(e.mult)} Mult`, tone: "mult" });
+  if (e.x_mult != null) {
+    const x = Number(e.x_mult);
+    out.push({ card, text: x < 0 ? `-X${luaNum(-x)} Mult` : `X${luaNum(x)} Mult`, tone: "xmult" });
+  }
+  if (e.note) out.push({ card, text: NOTES[e.note] ?? e.note, tone: e.note === "plus_tarot" ? "tarot" : "plain" });
+  return out;
+}
+
+function signed(x: number | string): string {
+  const n = Number(x);
+  return n < 0 ? `-${luaNum(-n)}` : `+${luaNum(n)}`;
+}
+
 function money(x: number | string): string {
   const n = typeof x === "number" ? x : Number(x);
-  return n < 0 ? `-$${num(-n)}` : `$${num(x)}`;
+  return n < 0 ? `-$${luaNum(-n)}` : `$${luaNum(x)}`;
+}
+
+/** A discard's moments, after its cards lift: each joker's and seal's message on its card in
+ * turn, and the cards a joker destroyed dissolving. ``gone`` takes the discarded cards out of
+ * the hand at the end (The Hook's, mid-play); a player's discard leaves that to the next frame. */
+function discardBeats(s: Scene, d: DiscardOutcome, beats: Beat[], gone = false): Scene {
+  const cards = new Set(d.cards);
+  if (gone) {
+    s = raise(s, cards, "hand");
+    beats.push({ scene: s, ms: MS.raise });
+  }
+  for (const e of d.events) {
+    if (e.kind === "destroyed") {
+      s = mapSlots(s, (slot) => (slot.card.id === e.card ? { ...slot, leaving: e.shattered ? "shatter" : "dissolve" } : slot));
+      beats.push({ scene: s, ms: MS.again });
+      continue;
+    }
+    const pulse = new Set([e.card, e.target].filter(isId));
+    const shown = mapSlots(s, (slot) => (pulse.has(slot.card.id) ? { ...slot, active: true } : slot));
+    beats.push({ scene: { ...shown, popups: discardPopups(e) }, ms: MS.event });
+  }
+  if (gone) {
+    s = mapSlots(s, (slot, zone) => (zone === "hand" && cards.has(slot.card.id) ? { ...slot, leaving: slot.leaving ?? "discard" } : slot));
+    beats.push({ scene: s, ms: MS.clear });
+    s = { ...s, zones: { ...s.zones, hand: s.zones.hand.filter((slot) => !cards.has(slot.card.id)) } };
+  }
+  return s;
 }
 
 function discard(prev: ReplayFrame, next: ReplayFrame): Beat[] {
-  const s = raise(sceneOf(prev), selected(prev), "hand");
-  return [
-    { scene: s, ms: MS.raise },
-    { scene: leave(s, next, "discard"), ms: MS.clear },
-  ];
+  let s = raise(sceneOf(prev), selected(prev), "hand");
+  const beats: Beat[] = [{ scene: s, ms: MS.raise }];
+  const d = prev.outcome?.discard;
+  if (d) s = discardBeats(s, d, beats);
+  beats.push({ scene: leave(settle(s), next, "discard"), ms: MS.clear });
+  return beats;
 }
 
 /** The card an action takes, uses, buys or sells. */
@@ -231,9 +287,9 @@ function generic(prev: ReplayFrame, next: ReplayFrame): Beat[] {
 function outcomeBanner(prev: ReplayFrame, next: ReplayFrame): string | null {
   const o = prev.outcome;
   if (o?.cash_out != null) return `Cash out ${money(o.cash_out)}`;
-  if (o?.level_ups?.length) return o.level_ups.map((u) => `${u.hand} level ${num(u.level)}`).join(" · ");
+  if (o?.level_ups?.length) return o.level_ups.map((u) => `${u.hand} level ${luaNum(u.level)}`).join(" · ");
   const kind = prev.action?.[0];
-  if (kind === "SelectBlind" && next.blind) return `${next.blind.name}: score ${num(next.blind.chips)}`;
+  if (kind === "SelectBlind" && next.blind) return `${next.blind.name}: score ${gameNum(next.blind.chips)}`;
   if (kind === "SkipBlind") {
     const on = Object.values(prev.blinds ?? {}).find((b) => b.status === "SELECT");
     return on?.tag ? `Skipped for the ${on.tag}` : "Skipped";
