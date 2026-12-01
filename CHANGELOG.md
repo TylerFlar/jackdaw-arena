@@ -7,6 +7,8 @@ and a patch release only fixes them.
 
 ## Unreleased
 
+## [1.4.0] - 2026-11-30
+
 ### Changed
 - **The engine is jackdaw 1.2.0**: the same game as 1.1.0, with the same observations, masks, action tables and player view. What it adds is a record of what a discard and a round's end show, which the replays now draw. It joins season 1, whose ended episodes all replay with it to their recorded final states (the deploy checks each one), so the leaderboards, the budgets and the running episodes carry on; new episodes record 1.2.0 as their release. An agent that plans with jackdaw 1.1.0 builds the same games with it; `view_game()` warns only that it's older.
 
