@@ -143,12 +143,14 @@ function BoardCard({ slot, popups, price }: { slot: Slot; popups: Popup[]; price
         <GameCard card={slot.card} price={price} />
       </motion.div>
       <div className="popups">
-        {/* A message pops where the one before it was, which fades out of the way. */}
-        <AnimatePresence mode="popLayout">
+        {/* A message pops where the one before it was, which fades out of the way: the k-th
+            of each moment takes the k-th row (by the CSSOM, which the site's CSP allows). */}
+        <AnimatePresence>
           {popups.map((p, k) => (
             <motion.span
               key={`${p.at ?? ""}:${k}:${p.text}`}
               className={`popup ${p.tone}`}
+              style={{ gridRow: k + 1 }}
               initial={{ opacity: 0, y: 8, scale: 0.7 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8 }}
