@@ -218,6 +218,11 @@ async def my_replay(
     user: UserDep,
     start: int = Query(0, ge=0, alias="from"),
     limit: int = Query(200, ge=1, le=200),
+    v: str | None = Query(
+        None,
+        description="the site's release: frames are cached for good, so a release that builds "
+        "them differently asks for them by its own",
+    ),
 ) -> dict[str, Any]:
     row = await anyio.to_thread.run_sync(_my_ended, request, user, episode_id)
     return await frames_document(row, start, limit, replay)

@@ -2026,6 +2026,8 @@ export interface operations {
             query?: {
                 from?: number;
                 limit?: number;
+                /** @description the site's release: frames are cached for good, so a release that builds them differently asks for them by its own */
+                v?: string | null;
             };
             header?: never;
             path: {
@@ -2378,6 +2380,8 @@ export interface operations {
             query?: {
                 from?: number;
                 limit?: number;
+                /** @description the site's release: frames are cached for good, so a release that builds them differently asks for them by its own */
+                v?: string | null;
             };
             header?: never;
             path: {
