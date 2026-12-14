@@ -1,6 +1,6 @@
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
-import { api, unwrap, type ReplayDoc, type ReplayFrame } from "../api/client";
+import { api, ApiError, unwrap, type ReplayDoc, type ReplayFrame } from "../api/client";
 import { player, START } from "./player";
 import { sceneOf } from "./scene";
 import { buildTimeline } from "./timeline";
@@ -23,6 +23,8 @@ export function useReplayFrames(id: string, mine: boolean, i: number) {
     queries: pages.map((p) => ({
       queryKey: ["replay", id, p, mine],
       staleTime: Infinity,
+      // A replay that isn't there (not ended, not archived) won't appear on a retry.
+      retry: (count: number, error: Error) => !(error instanceof ApiError && error.status === 404) && count < 2,
       queryFn: () => {
         const params = { path: { episode_id: id }, query: { from: p * REPLAY_PAGE, limit: REPLAY_PAGE, v: REPLAY_VERSION } };
         return unwrap(

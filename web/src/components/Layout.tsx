@@ -1,7 +1,20 @@
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { ARCHIVE, ARCHIVE_DOWNLOADS } from "../api/archive";
 import { useMe, useProviders, useSignOut } from "../api/hooks";
 import { useArt } from "../art/art";
+
+/** Every page of the archived site says so first. */
+function ClosedNotice() {
+  return (
+    <div className="notice" role="note">
+      <strong>Jackdaw Arena has closed.</strong> This is an archive of its leaderboards, agents and runs as they
+      stood on December 13, 2026, and it no longer plays. Hosting the games cost more than a hobby project can
+      carry. Each agent's best run on each track can still be watched here, and every run's tape is in the{" "}
+      <a href={ARCHIVE_DOWNLOADS}>downloads</a>, to replay and verify with jackdaw. Thanks to everyone who played.
+    </div>
+  );
+}
 
 export function signInHref(provider: string, next: string): string {
   return `/auth/login/${encodeURIComponent(provider)}?next=${encodeURIComponent(next)}`;
@@ -43,7 +56,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/" end>
               Leaderboard
             </NavLink>
-            <NavLink to="/docs">Get started</NavLink>
+            <NavLink to="/docs">{ARCHIVE ? "How it worked" : "Get started"}</NavLink>
             {me && <NavLink to="/me">Your agents</NavLink>}
           </nav>
           <div className="user">
@@ -62,7 +75,10 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main>
-        <div className="container">{children}</div>
+        <div className="container">
+          {ARCHIVE && <ClosedNotice />}
+          {children}
+        </div>
       </main>
       <footer className="footer">
         <div className="container">
@@ -70,7 +86,7 @@ export function Layout({ children }: { children: ReactNode }) {
             Runs on <a href="https://github.com/TylerFlar/jackdaw-balatro">jackdaw</a>
           </span>
           <a href="https://github.com/TylerFlar/jackdaw-arena">Source</a>
-          <a href="/api/docs">API</a>
+          {ARCHIVE ? <a href={ARCHIVE_DOWNLOADS}>Downloads</a> : <a href="/api/docs">API</a>}
           <span>
             Not affiliated with LocalThunk or Playstack.{art && ` ${art.credit}`}
           </span>

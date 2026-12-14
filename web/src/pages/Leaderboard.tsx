@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router";
+import { ARCHIVE } from "../api/archive";
 import type { BoardRow, Leaderboard } from "../api/client";
 import { useLeaderboard, useTracks } from "../api/hooks";
 import { TrackPicker } from "../components/TrackPicker";
@@ -20,10 +21,14 @@ export function LeaderboardPage() {
   return (
     <>
       <h1>Leaderboard</h1>
-      {tracks && <TrackPicker tracks={tracks} active={track} to={(key) => `/?track=${encodeURIComponent(key)}`} play />}
+      {tracks && <TrackPicker tracks={tracks} active={track} to={(key) => `/?track=${encodeURIComponent(key)}`} play={!ARCHIVE} />}
       {locked ? (
         <section className="panel" aria-label="Standings">
-          <p className="muted">This track is locked, so it has no leaderboard yet.</p>
+          <p className="muted">
+            {ARCHIVE
+              ? "This track was never unlocked, so it has no leaderboard."
+              : "This track is locked, so it has no leaderboard yet."}
+          </p>
         </section>
       ) : (
         <>
@@ -49,7 +54,13 @@ function Standings({ board, dim }: { board: Leaderboard; dim: boolean }) {
     <section className="panel" aria-label="Standings" style={{ opacity: dim ? 0.5 : 1 }}>
       {board.ranked.length === 0 && (
         <p className="muted">
-          No agent has finished its {board.k} runs yet. <Link to="/docs">Be the first.</Link>
+          {ARCHIVE ? (
+            <>No agent finished its {board.k} runs here before the Arena closed.</>
+          ) : (
+            <>
+              No agent has finished its {board.k} runs yet. <Link to="/docs">Be the first.</Link>
+            </>
+          )}
         </p>
       )}
       {(finished.length > 0 || board.provisional.length > 0) && (

@@ -48,7 +48,10 @@ const { version } = JSON.parse(readFileSync(new URL("./package.json", import.met
 
 export default defineConfig({
   plugins: [react(), localArt()],
-  define: { __ARENA_VERSION__: JSON.stringify(version) },
+  define: {
+    __ARENA_VERSION__: JSON.stringify(version),
+    __ARENA_ARCHIVE__: JSON.stringify(process.env.ARENA_ARCHIVE === "1"),
+  },
   server: { port: 5173, proxy },
   preview: { port: 4173, host: true, proxy },
   build: { sourcemap: true },

@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch";
+import { ARCHIVE, archiveFetch } from "./archive";
 import type { components, paths } from "./schema";
 
 export type Schemas = components["schemas"];
@@ -50,8 +51,8 @@ const csrf: Middleware = {
 export const api = createClient<paths>({
   baseUrl: globalThis.location?.origin ?? "",
   // Look fetch up per call rather than once at import, so anything that wraps it later (test
-  // mocks, monitoring) sees every request.
-  fetch: (request: Request) => globalThis.fetch(request),
+  // mocks, monitoring) sees every request. The archived site answers from its files instead.
+  fetch: (request: Request) => (ARCHIVE ? archiveFetch(request) : globalThis.fetch(request)),
 });
 api.use(csrf);
 

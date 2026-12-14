@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from "react-router";
+import { ARCHIVE } from "../api/archive";
 import { ApiError, type Stats } from "../api/client";
 import { useAgent, useAgentEpisodes, useTracks } from "../api/hooks";
 import { Histogram } from "../components/Histogram";
@@ -102,7 +103,7 @@ export function AgentPage({ mine = false }: { mine?: boolean }) {
               <StatTile
                 label="Runs"
                 value={s.n}
-                sub={a.kind === "house" ? "a baseline: not ranked" : s.n >= k ? `all ${k} played` : `of ${k}, still playing`}
+                sub={a.kind === "house" ? "a baseline: not ranked" : s.n >= k ? `all ${k} played` : ARCHIVE ? `of ${k}` : `of ${k}, still playing`}
               />
               <StatTile label="Ante" value={fixed(s.ante_mean)} sub={`on average · best ${s.max_ante}`} />
             </div>

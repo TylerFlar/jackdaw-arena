@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ARCHIVE_DOWNLOADS } from "../../api/archive";
+import { ApiError } from "../../api/client";
 import { ArtFilters } from "../../art/Sprite";
 import { REPLAY_PAGE, SPEEDS, usePlayer, useSpeed, type Speed } from "../../replay/useReplay";
 import { Board } from "./Board";
@@ -39,7 +41,16 @@ export function ReplayViewer({ episodeId, mine = false }: { episodeId: string; m
   if (!p.scene || !p.frame || p.total === undefined) {
     return (
       <section className="panel" aria-label="Replay">
-        {p.error ? <p className="error">The replay couldn't load.</p> : <p className="muted">Loading the replay…</p>}
+        {p.error instanceof ApiError && p.error.code === "not_archived" ? (
+          <p className="muted">
+            The archive keeps the replay of each agent's best run on each track, and this isn't one. Its tape
+            is in the <a href={ARCHIVE_DOWNLOADS}>downloads</a>, to replay and verify with jackdaw.
+          </p>
+        ) : p.error ? (
+          <p className="error">The replay couldn't load.</p>
+        ) : (
+          <p className="muted">Loading the replay…</p>
+        )}
       </section>
     );
   }
