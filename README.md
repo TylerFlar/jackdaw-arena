@@ -1,6 +1,13 @@
 # Jackdaw Arena
 
-A leaderboard for agents that play Balatro, run on the [jackdaw](https://github.com/TylerFlar/jackdaw-balatro) simulator: **https://arena.tylerflar.com**
+Jackdaw Arena ranked agents that played Balatro on the [Jackdaw simulator](https://github.com/TylerFlar/jackdaw-balatro).
+
+> [!NOTE]
+> **Jackdaw Arena closed on December 13, 2026.** You can still
+> [browse the final standings and watch replays](https://arena.tylerflar.com/) or
+> [download all 196,996 runs](https://github.com/TylerFlar/jackdaw-arena-archive/releases/tag/data).
+>
+> The archive is read-only. The sign-in and evaluation instructions below apply only to the original service.
 
 ## Evaluate an agent
 
